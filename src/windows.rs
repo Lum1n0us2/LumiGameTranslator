@@ -125,6 +125,9 @@ fn dispatch(msg: &Value) -> Result<Value> {
     match msg["op"].as_str().unwrap_or_default() {
         "load" => Ok(public_settings(read_settings(&settings_path()?)?)),
         "save" => save_settings(&settings_path()?, &msg["data"]),
+        "reasoning" => Ok(lumi::reasoning_options(
+            msg["data"].as_str().unwrap_or_default(),
+        )),
         "models" => {
             let provider = match msg["data"]["provider"].as_str() {
                 Some(p @ ("openai" | "google")) => p,

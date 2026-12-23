@@ -1,5 +1,64 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.6
+
+### API 설정과 번역 지침을 두 탭으로 분리
+
+- **설정 → API 설정**에서 GPT, Gemini, Gemma, 로컬 중 하나를 선택하면 해당 모델의 설정만 보입니다. 메인 화면에서 사용 중인 모델을 먼저 보여 줍니다.
+- **추론 단계** 슬라이더는 선택한 모델에 맞는 단계를 표시합니다. 예를 들어 GPT-5.4 mini는 끔부터 최상까지, Gemini 2.5는 토큰 예산으로 조절합니다. 높은 값을 선택하면 시간과 비용이 늘 수 있습니다.
+- 추론 단계는 모델별로 저장합니다. **기본**으로 돌리면 API 기본값을 사용합니다. 앱에서 조절을 지원하지 않는 모델에는 추론 옵션을 보내지 않습니다.
+- **번역 지침** 탭에서 모든 모델에 적용할 말투와 용어 규칙을 편집하고 글자 수를 확인할 수 있습니다. 메인 화면에서 **번역 지침 적용 중**을 눌러 바로 열 수도 있습니다.
+- 탭을 오가며 편집한 다음 **설정 저장**을 한 번 누르세요. 기존 키와 지침은 그대로 사용할 수 있습니다. Android v0.0.4와 v0.0.5 사용자는 앱을 삭제하지 말고 그 위에 설치하세요.
+
+### GPT 추론 단계와 번역 지침
+
+![Windows GPT 모델의 추론 단계를 높음으로 선택](docs/updates/0.0.6/settings.png)
+
+![Android GPT 모델의 추론 단계](docs/updates/0.0.6/android-settings.png)
+
+![Windows 번역 지침 편집과 글자 수](docs/updates/0.0.6/windows-instructions.png)
+
+![Android 번역 지침 편집과 글자 수](docs/updates/0.0.6/android-instructions.png)
+
+<details>
+<summary>Gemini 2.5 토큰 예산과 Gemma 4 추론 단계</summary>
+
+![Windows Gemini 2.5 토큰 예산](docs/updates/0.0.6/windows-gemini.png)
+
+![Android Gemini 2.5 토큰 예산](docs/updates/0.0.6/android-gemini.png)
+
+![Windows Gemma 4 추론 단계](docs/updates/0.0.6/windows-gemma.png)
+
+![Android Gemma 4 추론 단계](docs/updates/0.0.6/android-gemma.png)
+
+</details>
+
+<details>
+<summary>API 설정 → 로컬에서 모델 다운로드</summary>
+
+![Windows 로컬 모델 관리](docs/updates/0.0.6/windows-downloads.png)
+
+![Windows 로컬 모델 다운로드](docs/updates/0.0.6/windows-progress.png)
+
+![Android 로컬 모델 관리](docs/updates/0.0.6/android-downloads.png)
+
+![Android 로컬 모델 다운로드](docs/updates/0.0.6/android-progress.png)
+
+</details>
+
+<details>
+<summary>Windows와 Android 번역 화면</summary>
+
+![Windows 번역 화면](docs/updates/0.0.6/windows.png)
+
+![Android 세로 화면](docs/updates/0.0.6/android.png)
+
+![Android 가로 화면](docs/updates/0.0.6/android-landscape.png)
+
+</details>
+
+위 이미지는 앱에 내장되는 화면을 Chromium에서 캡처했습니다. 테스트용 모델 목록과 지침, 모의 다운로드 상태를 사용했습니다.
+
 ## v0.0.5
 
 ### 설정에서 바로 받는 로컬 모델

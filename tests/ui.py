@@ -47,8 +47,16 @@ def test_page(browser, platform, width, height):
             else if (data.key === 'slow') {
               window.late = () => receive(id,{gpt:['gpt-obsolete']});
               return;
-            } else if (data.provider === 'openai') response = {gpt:['gpt-4.1-mini','gpt-4.1']};
-            else response = {gemini:['gemini-2.5-flash','gemini-2.5-pro'],gemma:['gemma-3-27b-it','gemma-3-12b-it']};
+            } else if (data.provider === 'openai') response = {gpt:['gpt-5.4-mini','gpt-5-mini','gpt-4.1-mini']};
+            else response = {gemini:['gemini-2.5-flash','gemini-3-flash-preview'],gemma:['gemma-3-27b-it','gemma-4-31b-it']};
+          } else if (op === 'reasoning') {
+            response = {levels:({
+              'gpt-5.4-mini':['none','low','medium','high','xhigh'],
+              'gpt-5-mini':['minimal','low','medium','high'],
+              'gemini-2.5-flash':['0','512','2048','8192','24576'],
+              'gemini-3-flash-preview':['minimal','low','medium','high'],
+              'gemma-4-31b-it':['minimal','high']
+            })[data]||[]};
           } else if (op === 'translate') {
             response = {text:window.testText || '문을 여세요. <b>test</b>'};
           } else if (op === 'downloads') {
@@ -127,16 +135,57 @@ def test_page(browser, platform, width, height):
             if key != 'slow':
                 page.wait_for_selector('#openaiStatus.error')
                 assert page.is_disabled('#gpt')
+    def switch(family):
+        page.click(f'[data-family="{family}"]')
+        assert page.is_visible('#localModels') == (family=='local')
+        if family != 'local':
+            assert page.is_visible('#'+family)
+            assert sum(page.is_visible('#'+f) for f in ('gpt','gemini','gemma')) == 1
+
+    def slider(level):
+        page.wait_for_selector('#effort:visible')
+        page.press('#effort','Home')
+        for _ in range(level):
+            page.press('#effort','ArrowRight')
+        assert page.input_value('#effort') == str(level)
+
+    assert page.locator('[role=tab]').count()==2
+    assert page.is_hidden('#instructions') and page.is_hidden('#localModels')
     page.fill('#openai', 'test-openai')
+    switch('gemini')
     page.fill('#google', 'test-google')
+    tab_position = page.locator('#apiTab').bounding_box()
+    page.click('#instructionsTab')
+    assert page.is_hidden('#apiPanel')
+    assert page.locator('#apiTab').bounding_box() == tab_position
     page.fill('#instructions', instructions)
-    choices = {'gpt':'gpt-4.1','gemini':'gemini-2.5-flash','gemma':'gemma-3-12b-it'}
-    for family, selected in choices.items():
+    assert page.inner_text('#instructionCount').startswith(str(len(instructions)))
+    page.press('#instructionsTab','ArrowLeft')
+    assert page.is_visible('#apiPanel')
+    choices = {'gpt':'gpt-5.4-mini','gemini':'gemini-2.5-flash','gemma':'gemma-4-31b-it'}
+    efforts = {'gpt':'high','gemini':'2048','gemma':'minimal'}
+    for family,selected in choices.items():
+        switch(family)
         page.wait_for_selector('#'+family+':enabled')
-        page.select_option('#'+family, selected)
+        if family in ('gpt','gemma'):
+            page.wait_for_selector('#reasoning:visible')
+            assert page.is_hidden('#effort') and '조절' in page.inner_text('#effortNote')
+        page.select_option('#'+family,selected)
+        slider({'gpt':4,'gemini':3,'gemma':1}[family])
+        assert page.inner_text('#effortValue') == {'gpt':'높음','gemini':'2,048 토큰','gemma':'최소'}[family]
+        if family=='gpt':
+            page.select_option('#gpt','gpt-5-mini')
+            page.wait_for_selector('#effort[max="4"]')
+            assert page.input_value('#effort')=='0'
+            slider(2)
+            page.select_option('#gpt',selected)
+            page.wait_for_selector('#effort[max="5"]')
+            assert page.input_value('#effort')=='4'
     if width == 1040:
         page.evaluate('window.late()')
         assert page.input_value('#gpt') == choices['gpt']
+    switch('local')
+    assert page.is_hidden('#reasoning')
     page.evaluate('window.holdDownload=true')
     if mobile:
         page.evaluate('window.metered=true')
@@ -193,27 +242,34 @@ def test_page(browser, platform, width, height):
     page.wait_for_selector('#settingsButton:enabled')
     page.click('#instructionHint')
     assert page.input_value('#instructions') == instructions
+    assert page.is_visible('#instructionsPanel') and page.is_hidden('#apiPanel')
+    if width in (1040,375):
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-instructions')
+    page.click('#apiTab')
+    switch('local')
     assert page.is_visible('#Q4_K_M[data-phase=installed]')
     assert page.is_visible('#Q8_0[data-phase=paused]')
-    for service in ('openai','google'):
+    for family,selected in choices.items():
+        switch(family)
+        service = 'openai' if family=='gpt' else 'google'
         assert not page.input_value('#'+service)
         assert page.is_visible('#remove-'+service)
-    if width == 1040:
-        capture(page, 'settings')
-    if width == 375:
-        capture(page, 'android-settings')
-    for service in ('openai','google'):
-        page.click('#load-'+service)
-        page.wait_for_selector('#load-'+service+':enabled')
-        assert page.evaluate('calls.at(-1)') == {'op':'models','data':{'provider':service}}
-    for family, selected in choices.items():
+        page.wait_for_selector('#effort:visible')
         assert page.input_value('#'+family) == selected
-    if width in (1040,375):
-        page.eval_on_selector('#google' if mobile else '#openai',
-                              "el=>el.closest('fieldset').scrollIntoView({block:'start'})")
-        page.evaluate('document.activeElement.blur()')
-        capture(page,platform+'-models')
-    if width == 375:
+        assert page.input_value('#effort')=={'gpt':'4','gemini':'3','gemma':'1'}[family]
+        if family!='gemma':
+            page.click('#load-'+service)
+            page.wait_for_selector('#load-'+service+':enabled')
+            assert page.evaluate("calls.filter(c=>c.op==='models').at(-1).data") == {'provider':service}
+            page.wait_for_selector('#effort:visible')
+        assert page.input_value('#'+family)==selected
+        assert page.input_value('#effort')=={'gpt':'4','gemini':'3','gemma':'1'}[family]
+        assert page.evaluate("document.querySelector('.settingsBody').scrollWidth <= document.querySelector('.settingsBody').clientWidth")
+        if width in (1040,375):
+            page.evaluate("document.activeElement.blur(); document.querySelector('.settingsBody').scrollTop=0")
+            capture(page, ('settings' if not mobile else 'android-settings') if family=='gpt' else platform+'-'+family)
+    if width==375:
         page.set_viewport_size({'width':375,'height':310})
         page.focus('#google')
         page.locator('#google').scroll_into_view_if_needed()
@@ -222,6 +278,7 @@ def test_page(browser, platform, width, height):
         assert field['y'] >= 0 and field['y'] + field['height'] <= save['y']
         assert save['y'] + save['height'] <= 310
         page.set_viewport_size({'width':width,'height':height})
+    switch('local')
     page.click('#Q8_0 .mainAction')
     page.wait_for_selector('#Q8_0[data-phase=installed]')
     page.click('#close')
@@ -235,8 +292,10 @@ def test_page(browser, platform, width, height):
         assert data['instructions'] == instructions
         assert 'key' not in data
         if model.startswith('Q'):
+            assert 'effort' not in data
             assert data['path'] == model+'.gguf' and data['engine']=='local'
         else:
+            assert data['effort']==efforts[model]
             assert data['engine'] == model and data['model'] == choices[model]
         assert page.inner_text('#output') == '문을 여세요. <b>test</b>'
         assert not page.query_selector('#output b')
@@ -268,13 +327,18 @@ def test_page(browser, platform, width, height):
     layout()
     page.click('#clear')
     assert page.is_disabled('#copy') and page.is_disabled('#translate')
+    page.select_option('#engine','gpt')
     page.click('#settingsButton')
+    slider(0)
     page.click('#remove-openai')
     page.keyboard.press('Escape')
     page.wait_for_selector('dialog',state='hidden')
     page.click('#settingsButton')
     assert not page.evaluate('document.querySelector("#openai").readOnly')
+    page.wait_for_selector('#effort:visible')
+    assert page.input_value('#effort')=='4'
     page.click('#remove-openai')
+    page.click('#instructionsTab')
     page.fill('#instructions','')
     page.click('button[type=submit]')
     page.wait_for_selector('dialog', state='hidden')
@@ -282,7 +346,10 @@ def test_page(browser, platform, width, height):
     page.wait_for_selector('#settingsButton:enabled')
     assert page.is_hidden('#instructionHint')
     page.click('#settingsButton')
-    assert page.is_hidden('#remove-openai') and page.is_visible('#remove-google')
+    assert page.is_hidden('#remove-openai')
+    assert not any(key.startswith('gpt-') for key in page.evaluate("JSON.parse(localStorage.settings).efforts"))
+    switch('gemini')
+    assert page.is_visible('#remove-google')
     assert page.is_disabled('#gpt') and not page.input_value('#gpt')
     assert not errors, errors
     print(platform,width,'passed',flush=True)

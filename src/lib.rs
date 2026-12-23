@@ -6,6 +6,8 @@ mod download;
 pub use download::downloads;
 mod models;
 pub use models::model_list;
+mod reasoning;
+pub use reasoning::reasoning_options;
 
 #[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -25,6 +27,8 @@ struct Request {
     instructions: String,
     #[serde(default)]
     model: String,
+    #[serde(default)]
+    effort: String,
     #[serde(default)]
     key: String,
     #[serde(default)]
@@ -89,15 +93,15 @@ fn api_call(r: &Request, input: &str) -> Result<ApiCall> {
     if !id.starts_with(prefix) || id.len() <= prefix.len() || !models::valid_id(id) {
         return Err("설정에서 모델 목록을 새로고침하고 모델을 선택하세요.");
     }
-    if r.engine == Engine::Gpt {
-        Ok(ApiCall {
+    let mut call = if r.engine == Engine::Gpt {
+        ApiCall {
             url: "https://api.openai.com/v1/responses".into(),
             header: "Authorization",
             credential: format!("Bearer {key}"),
             body: json!({"model":id,"input":input,"store":false}),
-        })
+        }
     } else {
-        Ok(ApiCall {
+        ApiCall {
             url: format!(
                 "https://generativelanguage.googleapis.com/v1beta/models/{id}:generateContent"
             ),
@@ -115,8 +119,10 @@ fn api_call(r: &Request, input: &str) -> Result<ApiCall> {
                 ],
                 "generationConfig":{"enableEnhancedCivicAnswers":false}
             }),
-        })
-    }
+        }
+    };
+    reasoning::apply(&mut call.body, id, &r.effort);
+    Ok(call)
 }
 
 fn parse_response(engine: &Engine, data: &Value) -> Result<String> {
@@ -263,6 +269,24 @@ pub fn reply(request: &str) -> Value {
 
 #[cfg(target_os = "android")]
 #[no_mangle]
+pub extern "system" fn Java_dev_lumi_translator_MainActivity_reasoningOptions(
+    mut env: jni::JNIEnv,
+    _this: jni::objects::JObject,
+    model: jni::objects::JString,
+) -> jni::sys::jstring {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let id: String = env.get_string(&model).ok()?.into();
+        env.new_string(reasoning_options(&id).to_string())
+            .ok()
+            .map(|s| s.into_raw())
+    }))
+    .ok()
+    .flatten()
+    .unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
 pub extern "system" fn Java_dev_lumi_translator_MainActivity_listModels(
     mut env: jni::JNIEnv,
     _this: jni::objects::JObject,
@@ -317,6 +341,60 @@ mod tests {
             .ends_with("Hello\nworld"));
         let data = json!({"output":[{"type":"reasoning"},{"content":[{"type":"output_text","text":"안녕"}]}]});
         assert_eq!(parse_response(&r.engine, &data).unwrap(), "안녕");
+    }
+    #[test]
+    fn selected_effort_is_sent_only_in_the_matching_provider_field() {
+        for (engine, model, effort, config) in [
+            ("gpt", "gpt-5.4-mini", "xhigh", json!({"effort":"xhigh"})),
+            ("gpt", "gpt-5.1", "none", json!({"effort":"none"})),
+            (
+                "gemini",
+                "gemini-2.5-flash",
+                "0",
+                json!({"thinkingBudget":0}),
+            ),
+            (
+                "gemini",
+                "gemini-2.5-pro",
+                "2048",
+                json!({"thinkingBudget":2048}),
+            ),
+            (
+                "gemini",
+                "gemini-3-flash-preview",
+                "low",
+                json!({"thinkingLevel":"LOW"}),
+            ),
+            (
+                "gemma",
+                "gemma-4-31b-it",
+                "high",
+                json!({"thinkingLevel":"HIGH"}),
+            ),
+        ] {
+            let mut r = request(engine, model);
+            let default = api_call(&r, "test").unwrap().body;
+            assert!(default.get("reasoning").is_none());
+            assert!(default["generationConfig"].get("thinkingConfig").is_none());
+            assert!(reasoning_options(model)["levels"]
+                .as_array()
+                .unwrap()
+                .contains(&json!(effort)));
+            r.effort = effort.into();
+            let mut body = api_call(&r, "test").unwrap().body;
+            let section = if engine == "gpt" {
+                &mut body
+            } else {
+                &mut body["generationConfig"]
+            };
+            let field = if engine == "gpt" {
+                "reasoning"
+            } else {
+                "thinkingConfig"
+            };
+            assert_eq!(section.as_object_mut().unwrap().remove(field), Some(config));
+            assert_eq!(body, default);
+        }
     }
     #[test]
     fn google_models() {

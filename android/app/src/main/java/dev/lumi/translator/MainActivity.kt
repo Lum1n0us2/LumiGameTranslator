@@ -30,6 +30,7 @@ class MainActivity : Activity() {
 
     private external fun translate(input: String): String?
     private external fun listModels(provider: String, key: String): String?
+    private external fun reasoningOptions(model: String): String?
     private lateinit var web: WebView
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -138,6 +139,11 @@ class MainActivity : Activity() {
                     when (msg.getString("op")) {
                         "load" -> send(id, publicSettings(readSettings()))
                         "save" -> send(id, saveSettings(msg.getJSONObject("data")))
+                        "reasoning" -> {
+                            val response = reasoningOptions(msg.getString("data"))
+                            if (response == null) error(id, "추론 단계를 확인하지 못했습니다.")
+                            else send(id, JSONObject(response))
+                        }
                         "models" -> {
                             val data = msg.getJSONObject("data")
                             val provider = data.getString("provider")

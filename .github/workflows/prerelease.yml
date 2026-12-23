@@ -30,7 +30,7 @@ jobs:
           grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
           grep -Fq ">v$version<" ui/index.html
           grep -Fqx "## v$version" UPDATE.md
-          for file in windows android settings windows-downloads android-downloads windows-progress android-progress; do
+          for file in windows android android-landscape settings android-settings windows-{gemini,gemma,instructions,downloads,progress} android-{gemini,gemma,instructions,downloads,progress}; do
             image="docs/updates/$version/$file.png"
             test -s "$image"
             grep -Fq "$image" UPDATE.md
@@ -201,8 +201,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.0.4 -p 'Lumi-0.0.4-android-arm64.apk' -D baseline
-          echo '444c53c7360b738266f6dbebe030d527f5477c605e25e23680afdfacc6bba0d3  baseline/Lumi-0.0.4-android-arm64.apk' | sha256sum -c -
+          gh release download v0.0.5 -p 'Lumi-0.0.5-android-arm64.apk' -D baseline
+          echo '2a12f2e0a3d38395296eb891a5416f4436ea4c19a70f16987f33a2faf06dac0b  baseline/Lumi-0.0.5-android-arm64.apk' | sha256sum -c -
           sudo chown "$USER" /dev/kvm
           python3 -m pip install --quiet Pillow
       - name: Verify signed APK screenshots on Android 15
@@ -244,9 +244,11 @@ jobs:
           cat > notes.md <<EOF
           [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
 
-          설정에서 Hy-MT3 1.8B의 Q4_K_M(약 1.35 GB) 또는 Q8_0(약 1.91 GB)을 선택해 Hugging Face에서 직접 다운로드하세요. 중간에 멈춰도 이어받을 수 있습니다. 파일 검사가 끝나면 API 키 없이 오프라인으로 번역할 수 있습니다.
+          설정을 **API 설정**과 **번역 지침** 두 탭으로 나눴습니다. API 설정에서 모델을 선택하면 지원하는 추론 단계가 슬라이더에 표시됩니다. 선택한 단계는 모델마다 따로 저장됩니다. 기본으로 두면 API 기본값을 사용합니다.
 
-          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4 위에 설치하세요. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침을 따로 보관하세요.
+          번역 지침 탭에서 모든 모델에 적용할 말투와 용어 규칙을 편집하세요. 로컬 모델은 **API 설정 → 로컬**에서 받을 수 있습니다.
+
+          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4 또는 v0.0.5 위에 설치하세요. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침을 따로 보관하세요.
           EOF
           gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "Lumi Game Translator $VERSION" \
             --notes-file notes.md \
