@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     }
 
     private external fun translate(input: String): String?
+    private external fun listModels(provider: String, key: String): String?
     private lateinit var web: WebView
     private val worker = Executors.newSingleThreadExecutor()
     private var picking: Pair<Int, String>? = null
@@ -136,6 +137,16 @@ class MainActivity : Activity() {
                     when (msg.getString("op")) {
                         "load" -> send(id, publicSettings(readSettings()))
                         "save" -> send(id, saveSettings(msg.getJSONObject("data")))
+                        "models" -> {
+                            val data = msg.getJSONObject("data")
+                            val provider = data.getString("provider")
+                            require(provider == "openai" || provider == "google")
+                            val credential = if (data.has("key")) data.getString("key")
+                                else readSettings().optString(provider)
+                            val response = listModels(provider, credential)
+                            if (response == null) error(id, "모델 목록을 가져오지 못했습니다.")
+                            else send(id, JSONObject(response))
+                        }
                         "translate" -> {
                             val data = msg.getJSONObject("data")
                             when (data.getString("engine")) {

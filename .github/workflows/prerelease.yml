@@ -65,6 +65,7 @@ jobs:
           Copy-Item -Recurse notices dist/
           Copy-Item README.md dist/
           Copy-Item UPDATE.md dist/
+          Copy-Item SIGNING.md dist/
           Copy-Item -Recurse docs dist/
           Compress-Archive -Path dist/* -DestinationPath Lumi-${{ needs.update.outputs.version }}-windows-x64.zip
       - uses: actions/upload-artifact@v6
@@ -99,19 +100,69 @@ jobs:
             exit 1
           }
         shell: bash
-      - name: Sign APK and verify libraries
+      - name: Align APK and verify libraries
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          apk=Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
-          "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          export PASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 3650 -keystore "$RUNNER_TEMP/lumi.jks" -storepass:env PASS -keypass:env PASS -dname "CN=Lumi ${{ needs.update.outputs.version }} Prerelease"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/lumi.jks" --ks-pass env:PASS --out "$apk" aligned.apk
-          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          echo "::notice::$(sha256sum unsigned.apk)"
           for lib in liblumi.so liblumi_inference.so; do
-            unzip -p "$apk" "lib/arm64-v8a/$lib" > "$lib"
+            unzip -p unsigned.apk "lib/arm64-v8a/$lib" > "$lib"
             readelf -h "$lib" | grep AArch64
           done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android-unsigned
+          path: unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
+    needs: [update, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-unsigned
+      - name: Prepare signing tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"'
+      - name: Sign with the release certificate
+        env:
+          LUMI_ANDROID_KEYSTORE_B64: ${{ secrets.LUMI_ANDROID_KEYSTORE_B64 }}
+          LUMI_ANDROID_PASSWORD: ${{ secrets.LUMI_ANDROID_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ -z "$LUMI_ANDROID_KEYSTORE_B64" && -z "$LUMI_ANDROID_PASSWORD" ]]; then
+            scripts/stage-apk.sh
+          else
+            test -n "$LUMI_ANDROID_KEYSTORE_B64" && test -n "$LUMI_ANDROID_PASSWORD" || exit 1
+            umask 077
+            LUMI_SIGNING_DIR=$(mktemp -d)
+            export LUMI_SIGNING_DIR
+            trap 'rm -rf -- "$LUMI_SIGNING_DIR"' EXIT
+            printf '%s' "$LUMI_ANDROID_KEYSTORE_B64" | base64 -d > "$LUMI_SIGNING_DIR/lumi.p12"
+            printf '%s\n' "$LUMI_ANDROID_PASSWORD" > "$LUMI_SIGNING_DIR/lumi.pass"
+            unset LUMI_ANDROID_KEYSTORE_B64 LUMI_ANDROID_PASSWORD GH_TOKEN
+            scripts/sign-apk.sh unsigned.apk signed.apk
+          fi
+      - name: Check certificate and compare APK contents
+        run: |
+          scripts/verify-apk.sh signed.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("unsigned.apk") as before, zipfile.ZipFile("signed.apk") as after:
+              assert before.namelist() == after.namelist()
+              for name in before.namelist():
+                  assert before.read(name) == after.read(name), name
+          PY
+          mv signed.apk Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
       - uses: actions/upload-artifact@v6
         with:
           name: android
@@ -119,7 +170,7 @@ jobs:
           if-no-files-found: error
 
   capture:
-    needs: android
+    needs: sign
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
@@ -151,14 +202,17 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
-    needs: [update, windows, android, capture]
+    needs: [update, windows, sign, capture]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
-          merge-multiple: true
+          name: windows
+      - uses: actions/download-artifact@v7
+        with:
+          name: android
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -169,7 +223,9 @@ jobs:
           cat > notes.md <<EOF
           [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
 
-          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64 APK는 이번 빌드 전용 키로 서명했습니다. 기존 앱을 삭제하면 저장한 키와 모델도 삭제되므로 재설치 전에 준비하세요.
+          API 키를 입력하면 GPT 또는 Gemini·Gemma 모델 목록을 불러옵니다. 원하는 모델을 선택하고 설정을 저장하세요.
+
+          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4부터 고정 인증서로 서명합니다. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침, 원본 GGUF 파일을 따로 보관하세요.
           EOF
           gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "Lumi Game Translator $VERSION" \
             --notes-file notes.md \

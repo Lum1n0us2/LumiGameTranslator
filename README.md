@@ -1,29 +1,29 @@
-# Lumi Game Translator 0.0.3
+# Lumi Game Translator 0.0.4
 
 게임 대사를 붙여 넣어 번역하는 Windows와 Android용 앱입니다. 원문 언어는 모델이 판단합니다. 화면 캡처, OCR, 게임 오버레이는 포함하지 않습니다.
 
 ## 설치
 
-[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.3)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
+[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.4)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
 
 - Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
-- Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. 이번 빌드 전용 키로 서명하므로 다음 버전 설치 전 기존 앱을 삭제해야 할 수 있습니다. 삭제하면 키와 가져온 모델도 지워집니다.
+- Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. **v0.0.3 이하 사용자는 한 번 삭제 후 재설치**해야 합니다. 앱을 삭제하면 API 키, 번역 지침과 가져온 모델이 지워집니다. 먼저 키와 지침, 원본 GGUF를 따로 보관하세요. v0.0.4부터 같은 인증서로 서명한 새 버전은 기존 앱 위에 설치할 수 있습니다.
 
 ## 번역
 
 Windows는 원문과 번역을 좌우로, Android는 세로·가로 방향 모두 위아래로 표시합니다. Android의 전원 버튼과 볼륨 낮추기 버튼을 함께 누르면 화면을 캡처할 수 있습니다. 화면을 공유하기 전에 원문, 번역, 번역 지침에 개인 정보가 있는지 확인하세요.
 
-1. 설정에서 사용할 서비스의 키 또는 모델 파일을 지정합니다. 원하는 말투와 고유명사 표기법을 **번역 지침**에 입력한 뒤 **설정 저장**을 누르세요. 지침은 선택 사항입니다.
+1. 설정에 API 키를 입력하면 모델 목록이 자동으로 열립니다. 원하는 모델을 고르거나 로컬 모델 파일을 연결하세요. 필요한 경우 말투와 고유명사 표기법을 **번역 지침**에 입력한 뒤 **설정 저장**을 누르세요.
 2. 번역 모델과 목표 언어를 고릅니다. 대사를 입력하고 **번역하기**를 누릅니다. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
 3. 번역 옆 복사 버튼을 누르면 클립보드에 결과가 복사됩니다. 길이가 초과되면 원문을 나눠 번역하세요.
 
 | 모델 | 설정 | 원문 전송 대상 |
 | --- | --- | --- |
-| GPT | [OpenAI API 키](https://platform.openai.com/api-keys)와 Responses API 지원 GPT 모델 ID | api.openai.com |
-| Gemini, Gemma | [Google AI Studio API 키](https://aistudio.google.com/apikey)와 generateContent 지원 모델 ID | generativelanguage.googleapis.com |
+| GPT | [OpenAI API 키](https://platform.openai.com/api-keys) 입력 후 GPT 목록에서 선택 | api.openai.com |
+| Gemini, Gemma | [Google AI Studio API 키](https://aistudio.google.com/apikey) 입력 후 두 목록에서 각각 선택 | generativelanguage.googleapis.com |
 | Hy-MT3 1.8B | Q4_K_M 또는 Q8_0 GGUF 파일 | 없음 |
 
-기본 모델 ID는 예시입니다. 서비스와 지역, 계정에 따라 제공되는 모델과 요금이 다릅니다. 설정에서 이용 가능한 모델 ID로 변경하세요. API 이용료가 발생할 수 있습니다.
+목록 조회 시 해당 서비스에 인증용 키만 보내며 원문과 지침은 보내지 않습니다. 키에 모델 조회 권한이 필요합니다. 저장한 키로 **목록 조회** 또는 **새로고침**을 누르면 목록을 다시 받습니다. Google은 `generateContent` 지원 모델을 표시합니다. OpenAI 목록은 Responses API 지원 여부를 제공하지 않아 일부 GPT 모델에서 번역이 실패할 수 있습니다. 이 경우 목록에서 다른 모델을 선택하세요. 모델에 따라 API 이용료가 다릅니다.
 
 ### 키와 번역 데이터
 
@@ -59,8 +59,8 @@ scripts/android.sh
 gradle -p android assembleDebug
 ```
 
-서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 두 빌드가 모두 성공한 뒤에 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 [고정 키 서명](SIGNING.md) 및 에뮬레이터 검사까지 통과한 뒤 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
 
 화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.
 
-업데이트마다 `LUMI_SHOTS=docs/updates/0.0.3 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.
+업데이트마다 `LUMI_SHOTS=docs/updates/0.0.4 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.

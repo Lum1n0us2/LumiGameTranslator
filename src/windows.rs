@@ -114,6 +114,20 @@ fn dispatch(msg: &Value) -> Result<Value> {
     match msg["op"].as_str().unwrap_or_default() {
         "load" => Ok(public_settings(read_settings(&settings_path()?)?)),
         "save" => save_settings(&settings_path()?, &msg["data"]),
+        "models" => {
+            let provider = match msg["data"]["provider"].as_str() {
+                Some(p @ ("openai" | "google")) => p,
+                _ => return Err("모델 제공자를 확인하세요."),
+            };
+            let key = match msg["data"]["key"].as_str() {
+                Some(key) => key.to_owned(),
+                None => read_settings(&settings_path()?)?[provider]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            };
+            Ok(lumi::model_list(provider, &key))
+        }
         "pick" => {
             let picked = rfd::FileDialog::new()
                 .add_filter("GGUF", &["gguf"])

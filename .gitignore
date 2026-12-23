@@ -3,6 +3,10 @@
 *.gguf
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pass
+*.pk8
 .env*
 .gradle/
 .idea/

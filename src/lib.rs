@@ -2,6 +2,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{ffi::CString, io::Read, time::Duration};
 
+mod models;
+pub use models::model_list;
+
 #[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 enum Engine {
@@ -81,14 +84,8 @@ fn api_call(r: &Request, input: &str) -> Result<ApiCall> {
         Engine::Gemma => "gemma-",
         Engine::Local => return Err("로컬 모델은 API를 사용하지 않습니다."),
     };
-    if !id.starts_with(prefix)
-        || id.len() <= prefix.len()
-        || id.len() > 128
-        || !id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-    {
-        return Err("설정에서 모델 ID를 확인하세요.");
+    if !id.starts_with(prefix) || id.len() <= prefix.len() || !models::valid_id(id) {
+        return Err("설정에서 모델 목록을 새로고침하고 모델을 선택하세요.");
     }
     if r.engine == Engine::Gpt {
         Ok(ApiCall {
@@ -171,7 +168,9 @@ fn cloud(r: &Request, input: &str) -> Result<String> {
         .send_json(call.body)
         .map_err(|e| match e {
             ureq::Error::Status(401 | 403, _) => "API 키와 모델 접근 권한을 확인하세요.",
-            ureq::Error::Status(400 | 404, _) => "API 키와 모델 ID를 확인하세요.",
+            ureq::Error::Status(400 | 404, _) => {
+                "API 키를 확인하고 목록에서 다른 모델을 선택하세요."
+            }
             ureq::Error::Status(429, _) => "사용 한도를 확인하고 잠시 후 다시 시도하세요.",
             ureq::Error::Status(_, _) => "번역 서비스에서 요청을 처리하지 못했습니다.",
             _ => "번역 서비스에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
@@ -258,6 +257,27 @@ pub fn reply(request: &str) -> Value {
         Ok(text) => json!({"text":text}),
         Err(message) => json!({"error":message}),
     }
+}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_dev_lumi_translator_MainActivity_listModels(
+    mut env: jni::JNIEnv,
+    _this: jni::objects::JObject,
+    provider: jni::objects::JString,
+    key: jni::objects::JString,
+) -> jni::sys::jstring {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let provider: String = env.get_string(&provider).ok()?.into();
+        let key: String = env.get_string(&key).ok()?.into();
+        let result = model_list(&provider, &key);
+        env.new_string(result.to_string())
+            .ok()
+            .map(|s| s.into_raw())
+    }))
+    .ok()
+    .flatten()
+    .unwrap_or(std::ptr::null_mut())
 }
 
 #[cfg(target_os = "android")]

@@ -56,6 +56,11 @@ h1{margin:0;font:bold italic 32px/1 Arial,sans-serif;letter-spacing:-2px;color:v
 .keyrow button[aria-pressed=true]{color:var(--error)}
 .keyrow input::placeholder{color:var(--ux-muted);opacity:1}
 .keyLabel{margin-top:12px}
+.modelActions{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 0}
+.modelActions small{margin:0;min-width:0}
+.modelActions button{flex:none;font-size:13px;border:1px solid var(--ux-line);background:transparent;color:var(--ux-accent)}
+.modelActions small.error{color:var(--error)}
+.modelChoice{width:100%;text-overflow:ellipsis;font-weight:500}
 #instructions{display:block;flex:none;margin:8px 0;border-radius:6px;border:1px solid var(--ux-line);background:var(--ux-surface);padding:10px 12px;color:var(--ux-ink);font-size:16px;line-height:1.55;min-height:112px;resize:vertical;word-break:normal}
 .ux #instructions:focus-visible{outline:2px solid var(--ux-accent)}
 #instructionHint{font-size:13px;color:var(--ux-accent);padding:0;background:transparent;margin-left:8px;min-height:28px;text-decoration:underline;text-underline-offset:3px}
@@ -80,6 +85,9 @@ textarea::placeholder,.muted,.u008-code:empty::before{color:var(--ux-muted);opac
 .primary:hover:enabled{background:var(--ux-accent);filter:brightness(1.07)}
 kbd{font:12px var(--mono);margin-left:12px;opacity:.8}
 footer{margin-top:16px;font:13px/1.6 var(--mono);color:var(--ux-muted)}
+footer>div{display:flex;align-items:center;min-width:0}
+#modelInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#instructionHint{flex:none}
 footer span:last-child{flex:none}
 dialog{color:var(--ux-ink);background:var(--ux-page);border:1px solid var(--ux-line);border-radius:14px;width:min(520px,96vw);padding:20px 24px;max-height:94vh;max-height:94dvh}
 dialog::backdrop{background:rgba(0,0,0,.72)}
@@ -251,7 +259,7 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.3</span></footer>
+<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.4</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
@@ -268,14 +276,22 @@ fieldset{min-inline-size:0}
       <legend>OpenAI</legend>
       <label for="openai">OpenAI API 키</label>
       <div class="keyrow"><input type="password" id="openai" autocomplete="new-password" maxlength="512"><button type="button" id="remove-openai" aria-label="OpenAI 키 삭제" aria-pressed="false" hidden>삭제</button></div>
-      <label class="keyLabel">GPT 모델 ID<input id="gpt" maxlength="128" required spellcheck="false"></label>
+      <div class="modelActions">
+        <small id="openaiStatus" role="status"></small>
+        <button type="button" id="load-openai" aria-label="OpenAI 모델 목록 조회">목록 조회</button>
+      </div>
+      <label class="keyLabel">GPT 모델<select class="modelChoice" id="gpt"></select></label>
     </fieldset>
     <fieldset>
       <legend>Google</legend>
       <label for="google">Google AI Studio API 키</label>
       <div class="keyrow"><input type="password" id="google" autocomplete="new-password" maxlength="512"><button type="button" id="remove-google" aria-label="Google 키 삭제" aria-pressed="false" hidden>삭제</button></div>
-      <label class="keyLabel">Gemini 모델 ID<input id="gemini" maxlength="128" required spellcheck="false"></label>
-      <label>Gemma 모델 ID<input id="gemma" maxlength="128" required spellcheck="false"></label>
+      <div class="modelActions">
+        <small id="googleStatus" role="status"></small>
+        <button type="button" id="load-google" aria-label="Google 모델 목록 조회">목록 조회</button>
+      </div>
+      <label class="keyLabel">Gemini 모델<select class="modelChoice" id="gemini"></select></label>
+      <label>Gemma 모델<select class="modelChoice" id="gemma"></select></label>
     </fieldset>
     <fieldset>
       <legend>Hy-MT3 1.8B · llama.cpp</legend>
@@ -307,11 +323,13 @@ function request(op, data) {
     window.ipc.postMessage(JSON.stringify({id, op, data}));
   });
 }
-const fields = ['gpt','gemini','gemma','instructions'];
+const families = {openai:['gpt'],google:['gemini','gemma']};
+const preferred = {gpt:'gpt-4.1-mini',gemini:'gemini-2.5-flash',gemma:'gemma-3-27b-it'};
+const lookups = {};
 const keys = {openai:'hasOpenAI', google:'hasGoogle'};
 const formats = ['Q4_K_M','Q8_0'];
 let config = {
-  hasOpenAI:false, hasGoogle:false, instructions:'', gpt:'gpt-4.1-mini', gemini:'gemini-2.5-flash', gemma:'gemma-3-27b-it',
+  hasOpenAI:false, hasGoogle:false, instructions:'', gpt:'', gemini:'', gemma:'', catalog:{},
   Q4_K_M:'', Q8_0:'', engine:'gpt', target:'Korean', theme:'dark'
 };
 let busy = true, editing = false, draft, timer, canPersist = false;
@@ -328,10 +346,11 @@ function display() {
   $('target').value = config.target;
   const name = config.engine;
   const local = formats.includes(name);
-  $('modelInfo').textContent = local ? 'llama.cpp · Hy-MT3 1.8B · '+name : config[name];
+  $('modelInfo').title = $('modelInfo').textContent = local ? 'llama.cpp · Hy-MT3 1.8B · '+name : config[name] || '모델 미선택';
   const provider = name === 'gpt' ? 'OpenAI' : 'Google';
   const ready = local ? config[name] : config[keys[provider.toLowerCase()]];
   if (!ready) status(local ? '설정에서 '+name+' 파일을 선택하세요.' : '설정에서 '+provider+' API 키를 입력하세요.');
+  else if (!local && !config[name]) status('설정에서 사용할 모델을 선택하세요.');
   else status(local ? '기기에서만 번역합니다.' : '원문을 '+provider+'에 전송합니다.');
   controls();
 }
@@ -378,6 +397,69 @@ $('theme').onclick = () => {
 function paths() {
   for (const format of formats) $(format).textContent = draft[format] || '선택한 파일 없음';
 }
+function setModels(family, ids, selected, emptyLabel) {
+  const select = $(family);
+  select.replaceChildren();
+  if (!ids.length) select.add(new Option(emptyLabel,''));
+  for (const id of ids) select.add(new Option(id,id));
+  if (ids.includes(selected)) select.value = selected;
+  else if (ids.includes(preferred[family])) select.value = preferred[family];
+  select.disabled = editing || !ids.length;
+}
+function resetLookup(provider) {
+  clearTimeout(lookups[provider]?.timer);
+  const state = {pending:false, valid:false};
+  lookups[provider] = state;
+  const input = $(provider);
+  const saved = config[keys[provider]] && !input.readOnly && !input.value.trim();
+  const ready = saved || !!input.value.trim();
+  const cached = saved && families[provider].some(f=>config.catalog[f]?.length);
+  for (const family of families[provider]) {
+    const ids = saved ? config.catalog[family] || (config[family] ? [config[family]] : []) : [];
+    setModels(family,ids,config[family],cached ? '사용 가능한 모델 없음' : '목록 조회 후 선택');
+    draft.catalog[family] = ids;
+  }
+  $('load-'+provider).disabled = !ready;
+  $('load-'+provider).textContent = cached ? '새로고침' : '목록 조회';
+  status(input.readOnly ? '저장하면 키와 목록이 삭제됩니다.' :
+    !ready ? '키를 입력하면 목록을 불러옵니다.' :
+    cached ? '저장한 모델 목록입니다.' : '목록을 불러와 모델을 선택하세요.',false,provider+'Status');
+  return state;
+}
+function lookup(provider) {
+  const state = lookups[provider];
+  if (state.pending) return state.pending;
+  clearTimeout(state.timer);
+  const data = {provider};
+  const key = $(provider).value.trim();
+  if (key) data.key = key;
+  if (!key && !config[keys[provider]]) return Promise.resolve(false);
+  const button = $('load-'+provider);
+  button.disabled = true;
+  status('모델 목록을 불러오는 중입니다.',false,provider+'Status');
+  state.pending = request('models',data).then(result=>{
+    if (state !== lookups[provider]) return false;
+    const names = families[provider];
+    if (!names.some(f=>result[f]?.length)) throw new Error('이 키로 조회된 번역용 모델이 없습니다.');
+    for (const family of names) {
+      const ids = result[family] || [];
+      draft.catalog[family] = ids;
+      setModels(family,ids,$(family).value || config[family],'사용 가능한 모델 없음');
+    }
+    status(names.map(f=>(f==='gpt'?'GPT':f[0].toUpperCase()+f.slice(1))+' '+result[f].length+'개').join(' · '),false,provider+'Status');
+    state.valid = true;
+    return true;
+  }).catch(e=>{
+    if (state === lookups[provider]) status(e.message,true,provider+'Status');
+    return false;
+  }).finally(()=>{
+    if (state !== lookups[provider]) return;
+    state.pending = null;
+    button.disabled = editing;
+    button.textContent = state.valid ? '새로고침' : '다시 조회';
+  });
+  return state.pending;
+}
 function markDeletion(id, remove) {
   const button = $('remove-'+id);
   const saved = config[keys[id]];
@@ -387,15 +469,22 @@ function markDeletion(id, remove) {
   $(id).readOnly = remove;
   $(id).value = '';
   $(id).placeholder = remove ? '저장하면 삭제됩니다' : saved ? '저장됨 · 새 키로 변경' : 'API 키 입력';
+  resetLookup(id);
 }
 for (const id of Object.keys(keys)) {
   $('remove-'+id).onclick = () => markDeletion(id,!$(id).readOnly);
+  $('load-'+id).onclick = () => lookup(id);
+  $(id).oninput = () => {
+    status('',false,'saveStatus');
+    const state = resetLookup(id);
+    if ($(id).value.trim()) state.timer = setTimeout(()=>lookup(id),700);
+  };
 }
 function openSettings(focus) {
-  draft = {};
+  draft = {catalog:{}};
   for (const format of formats) draft[format] = config[format];
   for (const id of Object.keys(keys)) markDeletion(id,false);
-  for (const id of fields) $(id).value = config[id];
+  $('instructions').value = config.instructions;
   paths();
   status('',false,'saveStatus');
   $('settings').showModal();
@@ -406,12 +495,24 @@ $('settingsButton').onclick = () => openSettings();
 $('instructionHint').onclick = () => openSettings($('instructions'));
 $('close').onclick = () => $('settings').close();
 $('settings').onclose = () => {
+  for (const provider of Object.keys(keys)) {
+    clearTimeout(lookups[provider]?.timer);
+    delete lookups[provider];
+  }
   $('prefs').reset();
   draft = null;
 };
 function editingState(value) {
   editing = value;
   for (const element of $('prefs').elements) element.disabled = value;
+  if (!value) {
+    for (const provider of Object.keys(keys)) {
+      const input = $(provider);
+      $('load-'+provider).disabled = !!lookups[provider]?.pending || input.readOnly ||
+        (!input.value.trim() && !config[keys[provider]]);
+      for (const family of families[provider]) $(family).disabled = !$(family).value;
+    }
+  }
 }
 $('settings').oncancel = e => { if (editing) e.preventDefault(); };
 for (const btn of document.querySelectorAll('[data-pick]')) {
@@ -430,7 +531,21 @@ for (const btn of document.querySelectorAll('[data-pick]')) {
 }
 $('prefs').onsubmit = async e => {
   e.preventDefault();
-  for (const id of fields) draft[id] = $(id).value.trim();
+  if (editing) return;
+  const loading = Object.keys(keys).filter(id=>lookups[id].pending ||
+      ($(id).value.trim() && !lookups[id].valid));
+  if (loading.length) {
+    status('모델 목록을 확인하고 있습니다.',false,'saveStatus');
+    editingState(true);
+    const results = await Promise.all(loading.map(lookup));
+    editingState(false);
+    const failed = results.indexOf(false);
+    status(failed < 0 ? '모델을 선택한 뒤 저장하세요.' : '조회하지 못한 키를 확인하세요.',failed >= 0,'saveStatus');
+    $(loading[Math.max(0,failed)]).scrollIntoView({block:'center'});
+    return;
+  }
+  draft.instructions = $('instructions').value.trim();
+  for (const family of Object.values(families).flat()) draft[family] = $(family).value;
   const patch = {...draft};
   for (const id of Object.keys(keys)) {
     const value = $(id).value.trim();
@@ -457,6 +572,7 @@ $('translate').onclick = async () => {
   } else {
     const credential = name === 'gpt' ? 'openai' : 'google';
     if (!config[keys[credential]]) return openSettings($(credential));
+    if (!config[name]) return openSettings($('load-'+credential));
     Object.assign(data, {engine:name,model:config[name]});
   }
   busy = true;

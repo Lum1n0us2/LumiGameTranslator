@@ -1,5 +1,35 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.4
+
+### API 키로 모델 불러오기
+
+- Windows와 Android에서 API 키를 입력하면 해당 서비스에 모델 목록을 요청합니다. OpenAI에서는 GPT를, Google에서는 Gemini와 Gemma를 각각 선택할 수 있습니다.
+- **설정 저장**을 누르면 키와 모델 목록, 선택한 모델을 암호화해 보관합니다. 다시 실행한 뒤 **새로고침**을 누르면 키를 재입력하지 않고 목록을 갱신합니다.
+- 키를 바꾸면 이전 조회 결과를 비웁니다. 조회 권한이 없거나 사용 가능한 모델이 없으면 해당 키 아래에 이유를 표시합니다.
+
+![Windows에서 GPT 모델을 선택한 화면](docs/updates/0.0.4/windows-models.png)
+
+![Android의 Gemini와 Gemma 선택 목록](docs/updates/0.0.4/android-models.png)
+
+### Android 고정 서명
+
+v0.0.4부터 [같은 인증서](SIGNING.md)로 서명한 APK만 배포합니다. v0.0.3 이하에서 옮길 때는 기존 앱을 한 번 삭제해야 합니다. 삭제 전에 API 키와 번역 지침, 원본 GGUF 파일을 따로 보관하세요.
+
+### 번역 화면과 설정
+
+![Windows 번역 화면](docs/updates/0.0.4/windows.png)
+
+![Windows 번역 설정](docs/updates/0.0.4/settings.png)
+
+![Android 세로 화면](docs/updates/0.0.4/android.png)
+
+![Android 가로 화면](docs/updates/0.0.4/android-landscape.png)
+
+![Android 번역 설정](docs/updates/0.0.4/android-settings.png)
+
+앱에 포함된 화면을 Chromium에서 예시 대사와 모의 API 응답으로 캡처했습니다. 실제 모델 목록은 계정과 지역에 따라 달라집니다.
+
 ## v0.0.3
 
 ### Android 화면 캡처와 크기 조정

@@ -41,6 +41,14 @@ def test_page(browser, platform, width, height):
             }
             const {openai, google, ...visible} = stored;
             response = {...visible,hasOpenAI:!!openai,hasGoogle:!!google,platform:location.hash.slice(1)};
+          } else if (op === 'models') {
+            if (data.key === 'bad') response = {error:'API 키를 확인하세요.'};
+            else if (data.key === 'empty') response = {gpt:[],gemini:[],gemma:[]};
+            else if (data.key === 'slow') {
+              window.late = () => receive(id,{gpt:['gpt-obsolete']});
+              return;
+            } else if (data.provider === 'openai') response = {gpt:['gpt-4.1-mini','gpt-4.1']};
+            else response = {gemini:['gemini-2.5-flash','gemini-2.5-pro'],gemma:['gemma-3-27b-it','gemma-3-12b-it']};
           } else if (op === 'translate') {
             response = {text:window.testText || '문을 여세요. <b>test</b>'};
           } else if (op === 'pick') response = {path:data+'.gguf'};
@@ -67,9 +75,24 @@ def test_page(browser, platform, width, height):
     page.press('#source', 'Control+Enter')
     page.wait_for_selector('dialog[open]')
     assert page.evaluate('document.activeElement.id') == 'openai'
+    assert page.is_disabled('#gpt') and page.is_disabled('#load-google')
+    if width == 1040:
+        for key in ['bad','empty','slow']:
+            page.fill('#openai', key)
+            page.click('#load-openai')
+            if key != 'slow':
+                page.wait_for_selector('#openaiStatus.error')
+                assert page.is_disabled('#gpt')
     page.fill('#openai', 'test-openai')
     page.fill('#google', 'test-google')
     page.fill('#instructions', instructions)
+    choices = {'gpt':'gpt-4.1','gemini':'gemini-2.5-flash','gemma':'gemma-3-12b-it'}
+    for family, selected in choices.items():
+        page.wait_for_selector('#'+family+':enabled')
+        page.select_option('#'+family, selected)
+    if width == 1040:
+        page.evaluate('window.late()')
+        assert page.input_value('#gpt') == choices['gpt']
     for model in ['Q4_K_M','Q8_0']:
         page.click(f'[data-pick="{model}"]')
         page.wait_for_selector(f'text="{model}.gguf"')
@@ -86,6 +109,18 @@ def test_page(browser, platform, width, height):
         capture(page, 'settings')
     if width == 375:
         capture(page, 'android-settings')
+    for service in ('openai','google'):
+        page.click('#load-'+service)
+        page.wait_for_selector('#load-'+service+':enabled')
+        assert page.evaluate('calls.at(-1)') == {'op':'models','data':{'provider':service}}
+    for family, selected in choices.items():
+        assert page.input_value('#'+family) == selected
+    if width in (1040,375):
+        page.eval_on_selector('#google' if mobile else '#openai',
+                              "el=>el.closest('fieldset').scrollIntoView({block:'start'})")
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-models')
+    if width == 375:
         page.set_viewport_size({'width':375,'height':310})
         page.focus('#google')
         page.locator('#google').scroll_into_view_if_needed()
@@ -107,7 +142,7 @@ def test_page(browser, platform, width, height):
         if model.startswith('Q'):
             assert data['path'] == model+'.gguf' and data['engine']=='local'
         else:
-            assert data['engine'] == model
+            assert data['engine'] == model and data['model'] == choices[model]
         assert page.inner_text('#output') == '문을 여세요. <b>test</b>'
         assert not page.query_selector('#output b')
     if width in (1040, 375, 850):
@@ -120,6 +155,7 @@ def test_page(browser, platform, width, height):
         layout()
         capture(page,'android-landscape' if width == 850 else platform)
     if mobile:
+        page.evaluate("document.querySelector('#modelInfo').textContent='gemini-'+'long-model-name-'.repeat(7)")
         page.evaluate("document.querySelector('#output').textContent = '긴 문장 '.repeat(800)")
         layout()
         assert page.evaluate('document.querySelector("#output").scrollHeight > document.querySelector("#output").clientHeight')
@@ -152,6 +188,7 @@ def test_page(browser, platform, width, height):
     assert page.is_hidden('#instructionHint')
     page.click('#settingsButton')
     assert page.is_hidden('#remove-openai') and page.is_visible('#remove-google')
+    assert page.is_disabled('#gpt') and not page.input_value('#gpt')
     assert not errors, errors
     print(platform,width,'passed',flush=True)
     page.close()
