@@ -15,11 +15,13 @@ instructions = '대사는 자연스러운 존댓말로 번역하세요.\nMoonsto
 
 def capture(page, name):
     if shots:
-        page.screenshot(path=Path(shots) / (name + '.png'), full_page=True)
+        page.screenshot(path=Path(shots) / (name + '.png'), scale='css')
 
 
 def test_page(browser, platform, width, height):
+    mobile = platform == 'android'
     page = browser.new_page(viewport={'width': width, 'height': height},
+                            is_mobile=mobile,has_touch=mobile,device_scale_factor=2.5 if mobile else 1,
                             reduced_motion='reduce' if width == 375 else 'no-preference')
     page.set_default_timeout(5000)
     errors = []
@@ -57,6 +59,8 @@ def test_page(browser, platform, width, height):
             assert left['x']+left['width'] <= right['x'] and left['y'] == right['y']
         else:
             assert left['y']+left['height'] <= right['y'] and left['x'] == right['x']
+            assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1")
+            assert right['y'] + right['height'] <= page.viewport_size['height']+1
 
     layout()
     page.fill('#source', 'Open the door.')
@@ -80,6 +84,16 @@ def test_page(browser, platform, width, height):
         assert page.is_visible('#remove-'+service)
     if width == 1040:
         capture(page, 'settings')
+    if width == 375:
+        capture(page, 'android-settings')
+        page.set_viewport_size({'width':375,'height':310})
+        page.focus('#google')
+        page.locator('#google').scroll_into_view_if_needed()
+        field = page.locator('#google').bounding_box()
+        save = page.locator('button[type=submit]').bounding_box()
+        assert field['y'] >= 0 and field['y'] + field['height'] <= save['y']
+        assert save['y'] + save['height'] <= 310
+        page.set_viewport_size({'width':width,'height':height})
     page.click('button[type=submit]')
     page.wait_for_selector('dialog', state='hidden')
     page.fill('#source', 'Open the door.')
@@ -96,7 +110,7 @@ def test_page(browser, platform, width, height):
             assert data['engine'] == model
         assert page.inner_text('#output') == '문을 여세요. <b>test</b>'
         assert not page.query_selector('#output b')
-    if width in (1040, 375):
+    if width in (1040, 375, 850):
         page.evaluate('text => window.testText = text',translated)
         page.select_option('#engine','gpt')
         page.fill('#source',example)
@@ -104,7 +118,17 @@ def test_page(browser, platform, width, height):
         page.wait_for_selector('#copy:enabled')
         page.evaluate('document.activeElement.blur()')
         layout()
-        capture(page,platform)
+        capture(page,'android-landscape' if width == 850 else platform)
+    if mobile:
+        page.evaluate("document.querySelector('#output').textContent = '긴 문장 '.repeat(800)")
+        layout()
+        assert page.evaluate('document.querySelector("#output").scrollHeight > document.querySelector("#output").clientHeight')
+        page.evaluate("document.querySelector('#output').textContent='복사할 번역'")
+        if width == 375:
+            for w,h in [(320,520),(360,640),(412,840),(600,900),(720,320),(640,300),(1280,720)]:
+                page.set_viewport_size({'width':w, 'height':h})
+                layout()
+            page.set_viewport_size({'width':width,'height':height})
     page.click('#copy')
     page.wait_for_selector('.is-copied')
     assert page.evaluate('calls.at(-1).data') == page.inner_text('#output')

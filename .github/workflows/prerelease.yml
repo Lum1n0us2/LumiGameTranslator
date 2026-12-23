@@ -118,9 +118,40 @@ jobs:
           path: Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
           if-no-files-found: error
 
+  capture:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: android
+      - name: Prepare emulator and image checks
+        run: |
+          sudo chown "$USER" /dev/kvm
+          python3 -m pip install --quiet Pillow
+      - name: Verify signed APK screenshots on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          script: python3 tests/android_capture.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-screenshots
+          path: captures/*.png
+          if-no-files-found: warn
+
   publish:
     if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
-    needs: [update, windows, android]
+    needs: [update, windows, android, capture]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

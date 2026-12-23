@@ -1,15 +1,17 @@
-# Lumi Game Translator 0.0.2
+# Lumi Game Translator 0.0.3
 
 게임 대사를 붙여 넣어 번역하는 Windows와 Android용 앱입니다. 원문 언어는 모델이 판단합니다. 화면 캡처, OCR, 게임 오버레이는 포함하지 않습니다.
 
 ## 설치
 
-[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.2)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
+[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.3)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
 
 - Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
 - Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. 이번 빌드 전용 키로 서명하므로 다음 버전 설치 전 기존 앱을 삭제해야 할 수 있습니다. 삭제하면 키와 가져온 모델도 지워집니다.
 
 ## 번역
+
+Windows는 원문과 번역을 좌우로, Android는 세로·가로 방향 모두 위아래로 표시합니다. Android의 전원 버튼과 볼륨 낮추기 버튼을 함께 누르면 화면을 캡처할 수 있습니다. 화면을 공유하기 전에 원문, 번역, 번역 지침에 개인 정보가 있는지 확인하세요.
 
 1. 설정에서 사용할 서비스의 키 또는 모델 파일을 지정합니다. 원하는 말투와 고유명사 표기법을 **번역 지침**에 입력한 뒤 **설정 저장**을 누르세요. 지침은 선택 사항입니다.
 2. 번역 모델과 목표 언어를 고릅니다. 대사를 입력하고 **번역하기**를 누릅니다. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
@@ -61,4 +63,4 @@ gradle -p android assembleDebug
 
 화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.
 
-업데이트마다 `LUMI_SHOTS=docs/updates/0.0.2 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 세 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다.
+업데이트마다 `LUMI_SHOTS=docs/updates/0.0.3 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.

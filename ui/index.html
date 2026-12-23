@@ -91,7 +91,10 @@ input{font-size:16px;font-weight:400}
 small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
 .model{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;margin:10px 0}
 .model small{grid-column:1/-1;margin:0;word-break:break-all}
-.actions{position:sticky;bottom:-20px;background:var(--ux-page);padding:12px 0 8px;border-top:1px solid var(--ux-line)}
+.actions{background:var(--ux-page);padding:12px 0 8px;border-top:1px solid var(--ux-line)}
+#prefs{display:flex;flex-direction:column;max-height:calc(94vh - 44px);max-height:calc(94dvh - 44px)}
+.settingsBody{overflow:auto;min-height:0;padding:0 5px 12px;scroll-padding-block:12px}
+fieldset{min-inline-size:0}
 .actions .row{justify-content:flex-end;margin-top:6px}
 .u008-box{position:relative}
 .u008-code{position:relative}
@@ -129,9 +132,61 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
   .primary{min-width:100px}
   #status{font-size:13px}
   dialog{padding:15px}
-  .actions{bottom:-15px}
+  .actions{padding:6px 0 0}
 }
-@media(max-width:350px){.brand span{display:none}}
+@media(max-width:405px){.brand span{display:none}}
+.brand svg{width:36px;height:36px;flex:none}
+:root[data-platform=android] main{height:100vh;height:100dvh;min-height:0;padding:0 clamp(10px,3.5vw,32px) 10px}
+:root[data-platform=android] .brand{gap:8px}
+:root[data-platform=android] .brand svg{width:32px;height:32px}
+:root[data-platform=android] header{min-height:58px}
+:root[data-platform=android] .workspace{flex:1 0 auto;min-height:0}
+:root[data-platform=android] .editor{flex:1 1 0;min-height:136px}
+:root[data-platform=android] .bar{flex:none;min-height:44px;margin-bottom:2px}
+:root[data-platform=android] #source,:root[data-platform=android] #output{min-height:40px;max-height:none;overflow:auto;overscroll-behavior:contain}
+:root[data-platform=android] .counter{margin-top:4px}
+:root[data-platform=android] footer{margin-top:6px;gap:6px}
+:root[data-platform=android] .tools label{min-width:0}
+@media(max-height:650px){
+  :root[data-platform=android] header{min-height:50px}
+  :root[data-platform=android] .tools{margin-bottom:8px}
+  :root[data-platform=android] select{min-height:42px;margin-top:2px}
+  :root[data-platform=android] .submit{padding:8px 0}
+  :root[data-platform=android] .editor{padding:0 12px 6px;min-height:116px}
+  :root[data-platform=android] .bar{padding:0}
+  :root[data-platform=android] .primary{min-height:44px}
+  :root[data-platform=android] .u008-btn{width:44px;height:44px;background:transparent}
+  :root[data-platform=android] .u008.is-copied .u008-btn{background:var(--ux-mint)}
+  :root[data-platform=android] .counter{margin-top:0}
+  :root[data-platform=android] .actions{padding:4px 0 0}
+  :root[data-platform=android] .actions .row{margin:0}
+}
+@media(min-width:540px) and (max-height:500px){
+  :root[data-platform=android] main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(252px,1fr) auto;column-gap:14px;padding:0 12px 4px}
+  :root[data-platform=android] header{gap:8px;min-height:52px}
+  :root[data-platform=android] .brand span,:root[data-platform=android] h1{display:none}
+  :root[data-platform=android] .tools{margin:0;gap:8px;align-items:center}
+  :root[data-platform=android] .tools label{font-size:0}
+  :root[data-platform=android] .tools select{margin:0;font-size:14px;padding:6px}
+  :root[data-platform=android] .workspace,:root[data-platform=android] footer{grid-column:1/-1}
+  :root[data-platform=android] .editor{min-height:98px}
+  :root[data-platform=android] #source,:root[data-platform=android] #output{font-size:16px;line-height:1.4}
+  :root[data-platform=android] .submit{padding:4px 0}
+  :root[data-platform=android] .counter{display:none}
+  :root[data-platform=android] footer{margin:0}
+}
+@media(min-width:540px) and (max-height:335px){
+  :root[data-platform=android] main{grid-template-rows:auto minmax(244px,1fr);padding-bottom:0}
+  :root[data-platform=android] footer{display:none}
+}
+@media(max-height:320px){
+  :root[data-platform=android] dialog{padding:8px 12px}
+  :root[data-platform=android] #prefs{max-height:calc(94vh - 20px)}
+}
+@media(max-height:210px){
+  :root[data-platform=android] #prefs{display:block;max-height:none}
+  :root[data-platform=android] .settingsBody{overflow:visible}
+}
 @media(prefers-reduced-motion:reduce){
   .ux,.ux *,.ux *::before,.ux *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
@@ -140,7 +195,17 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
 <body class="ux">
 <main>
 <header>
-  <div class="brand"><h1>LUMI</h1><span>GAME TRANSLATOR</span></div>
+  <div class="brand">
+    <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+      <path fill="#101710" d="M2 0H14V1H15V2H16V14H15V15H14V16H2V15H1V14H0V2H1V1H2Z"/>
+      <path fill="#344334" d="M2 0H14V1H2V2H1V14H0V2H1V1H2Z"/>
+      <path fill="#476b23" d="M3 4H15V8H13V7H11V14H7V7H5V8H3Z"/>
+      <path fill="#b8f74b" d="M2 3H14V7H12V6H10V13H6V6H4V7H2Z"/>
+      <path fill="#edffc6" d="M2 3H14V4H2ZM6 6H7V12H6Z"/>
+      <path fill="#88d429" d="M9 6H10V13H6V12H9ZM12 6H14V7H12ZM2 6H4V7H2Z"/>
+    </svg>
+    <h1>LUMI</h1><span>GAME TRANSLATOR</span>
+  </div>
   <div class="options">
     <button class="ghost" id="theme">밝게</button>
     <button id="settingsButton" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 6h4m5 0h9M1 14h9m5 0h4"/><circle cx="7.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>설정</button>
@@ -186,11 +251,12 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.2</span></footer>
+<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.3</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
     <div class="row between"><h2 id="settingsTitle">번역 설정</h2><button type="button" id="close" class="ghost">닫기</button></div>
+    <div class="settingsBody">
     <fieldset>
       <legend>번역 지침</legend>
       <label for="instructions">말투와 용어 규칙</label>
@@ -217,6 +283,7 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
       <div class="model"><b>Q4_K_M</b><button type="button" data-pick="Q4_K_M" aria-label="Q4_K_M 파일 선택">파일 선택</button><small id="Q4_K_M"></small></div>
       <div class="model"><b>Q8_0</b><button type="button" data-pick="Q8_0" aria-label="Q8_0 파일 선택">파일 선택</button><small id="Q8_0"></small></div>
     </fieldset>
+    </div>
     <div class="actions"><p id="saveStatus" role="status"></p><div class="row"><button class="primary" type="submit">설정 저장</button></div></div>
   </form>
 </dialog>
@@ -332,7 +399,7 @@ function openSettings(focus) {
   paths();
   status('',false,'saveStatus');
   $('settings').showModal();
-  $('settings').scrollTop = 0;
+  document.querySelector('.settingsBody').scrollTop = 0;
   if (focus) focus.focus();
 }
 $('settingsButton').onclick = () => openSettings();

@@ -5,10 +5,11 @@ use std::{
     ptr::{null, null_mut},
 };
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalSize, PhysicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
-    window::WindowBuilder,
+    platform::windows::{IconExtWindows, WindowBuilderExtWindows},
+    window::{Icon, WindowBuilder},
 };
 use windows_sys::Win32::{
     Foundation::LocalFree,
@@ -142,8 +143,15 @@ fn dispatch(msg: &Value) -> Result<Value> {
 
 pub fn run() {
     let events = EventLoopBuilder::<String>::with_user_event().build();
+    let scale = events.primary_monitor().map_or(1., |m| m.scale_factor());
+    let icon = |logical: f64| {
+        let px = (logical * scale).round() as u32;
+        Icon::from_resource(1, Some(PhysicalSize::new(px, px))).ok()
+    };
     let window = WindowBuilder::new()
         .with_title("Lumi Game Translator")
+        .with_window_icon(icon(16.))
+        .with_taskbar_icon(icon(32.))
         .with_inner_size(LogicalSize::new(1040., 680.))
         .with_min_inner_size(LogicalSize::new(680., 510.))
         .build(&events)

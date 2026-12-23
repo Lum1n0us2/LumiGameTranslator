@@ -1,5 +1,34 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.3
+
+### Android 화면 캡처와 크기 조정
+
+- 앱 전체에서 스크린샷을 차단하던 설정을 제거했습니다. 캡처를 공유할 때 원문과 번역 지침이 노출되지 않도록 주의하세요.
+- 상태 표시줄, 카메라 영역, 하단 내비게이션과 키보드를 제외한 공간에 맞춰 번역 화면 크기를 조절합니다.
+- 가로 모드에서는 모델과 언어 선택을 상단 한 줄에 배치합니다. 원문과 번역은 위아래 순서를 유지하며 긴 문장은 각 영역 안에서 스크롤할 수 있습니다.
+- 설정의 입력 항목만 스크롤되므로 작은 화면에서도 닫기와 저장 버튼을 찾기 쉽습니다.
+
+![Android 세로 화면](docs/updates/0.0.3/android.png)
+
+![Android 가로 화면](docs/updates/0.0.3/android-landscape.png)
+
+![Android에서 번역 설정을 연 화면](docs/updates/0.0.3/android-settings.png)
+
+### 픽셀 T 아이콘
+
+Android 런처와 Windows 실행 파일, 창, 작업 표시줄에 라임색 픽셀 T를 적용했습니다.
+
+![픽셀 T 아이콘](docs/updates/0.0.3/icon.png)
+
+![Windows 번역 화면](docs/updates/0.0.3/windows.png)
+
+![Windows 설정 화면](docs/updates/0.0.3/settings.png)
+
+위 화면은 앱에 포함된 UI를 Chromium에서 테스트용 문구로 캡처했습니다. Android 기기의 앱 아이콘 모양은 런처에 따라 달라집니다.
+
+**설치 전 주의** — 이번 APK는 v0.0.2와 서명이 다릅니다. 기존 앱을 삭제하면 키, 지침, 앱에 복사한 모델도 삭제됩니다. 재설치 전 키와 지침, 원본 모델 파일을 준비하세요.
+
 ## v0.0.2
 
 ### 번역 화면

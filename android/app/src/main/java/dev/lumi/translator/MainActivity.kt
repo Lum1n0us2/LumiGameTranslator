@@ -9,7 +9,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import android.view.WindowInsets
-import android.view.WindowManager
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -37,9 +37,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        val frame = FrameLayout(this)
         web = WebView(this)
+        frame.addView(web)
         web.settings.apply {
+            useWideViewPort = true
+            loadWithOverviewMode = false
             javaScriptEnabled = true
             allowFileAccess = false
             allowContentAccess = false
@@ -50,15 +53,18 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
         }
         web.addJavascriptInterface(Bridge(), "ipc")
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            web.setOnApplyWindowInsetsListener { view, insets ->
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            // Resize the WebView itself so CSS viewport units exclude bars and the IME.
+            frame.setOnApplyWindowInsetsListener { view, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 WindowInsets.CONSUMED
             }
         }
-        setContentView(web)
+        setContentView(frame)
+        frame.requestApplyInsets()
         val page = assets.open("index.html").bufferedReader().use { it.readText() }
         web.loadDataWithBaseURL("https://lumi.invalid/", page, "text/html", "UTF-8", null)
     }

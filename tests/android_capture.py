@@ -1,0 +1,55 @@
+"""Install the release APK in a clean emulator and verify real system captures."""
+from io import BytesIO
+from pathlib import Path
+import subprocess
+import time
+
+from PIL import Image
+
+
+def adb(*args):
+    result = subprocess.run(['adb', *args], capture_output=True, timeout=90)
+    if result.returncode:
+        raise RuntimeError((result.stdout + result.stderr).decode(errors='replace')[-500:])
+    return result.stdout
+
+
+def capture(name, rotation):
+    adb('shell', 'wm', 'user-rotation', 'lock', str(rotation))
+    for attempt in range(20):
+        time.sleep(2)
+        png = adb('exec-out', 'screencap', '-p')
+        image = Image.open(BytesIO(png)).convert('RGB')
+        width, height = image.size
+        Path('captures', name + '.png').write_bytes(png)
+        if (width > height) != bool(rotation):
+            continue
+        # Look for Lumi's lime lettering and both charcoal editor backgrounds.
+        upper = image.crop((0, 0, width, height // 2))
+        lower = image.crop((0, height // 2, width, height))
+        colors = dict((rgb, n) for n, rgb in upper.getcolors(width * height))
+        lime = sum(n for (r, g, b), n in colors.items() if 160 <= r <= 204 and g > 221 and b < 110)
+        panels = [sum(n for n, (r,g,b) in half.getcolors(width * height)
+                      if abs(r-26) <= 2 and abs(g-29) <= 2 and abs(b-27) <= 2)
+                  for half in (upper, lower)]
+        if lime > 100 and min(panels) > width * height * 0.03:
+            print(f'::notice::{name} capture passed at {width}x{height}')
+            return
+    raise AssertionError(f'{name} did not show the translator at {width}x{height}')
+
+
+if __name__ == '__main__':
+    try:
+        Path('captures').mkdir(exist_ok=True)
+        apk, = Path('.').glob('Lumi-*-android-arm64.apk')
+        adb('install', '-r', str(apk))
+        adb('shell', 'wm', 'size', '1080x2400')
+        adb('shell', 'wm', 'density', '420')
+        adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+        adb('shell', 'wm', 'dismiss-keyguard')
+        adb('shell', 'am', 'start', '-W', '-n', 'dev.lumi.translator/.MainActivity')
+        capture('portrait', 0)
+        capture('landscape', 1)
+    except Exception as exc:
+        print('::error::' + str(exc).replace('\n', ' '))
+        raise
