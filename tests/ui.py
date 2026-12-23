@@ -339,6 +339,61 @@ def test_page(browser, platform, width, height):
     page.select_option('#pick-gpt',choices['gpt'])
     page.click('#applyModel')
     page.wait_for_selector('#modelMenu',state='hidden')
+    assert page.get_attribute('#source','maxlength') is None
+    assert page.locator('#count').count()==0
+    long_text = 'Open the door.\n' * 700 + '끝𠮷'
+    full = '가𠮷'*2000
+    page.click('#instructionHint')
+    if shots and width in (1040,375):
+        guide = '\n'.join([
+            '지역과 아이템 이름은 아래 표기를 사용하세요.',
+            'North Gate → 북문', 'Moonstone → 월장석', 'Starfall Pass → 별똥별 고개',
+            'Silver Lake → 은빛 호수', 'Harbor Inn → 항구 여관', 'Frost Key → 서리 열쇠',
+            '', '인물별 말투', '기사단장은 부하에게 짧게 명령합니다.',
+            '상인은 손님에게 존댓말을 씁니다.', '파티원끼리는 자연스러운 반말을 씁니다.',
+            '', '표기 규칙', '줄바꿈과 대사의 순서를 유지하세요.', '숫자와 단위는 원문을 따르세요.',
+            '대괄호 안의 변수는 그대로 두세요.', '장소 이름에는 따옴표를 쓰지 마세요.',
+        ])
+        note = '인물 이름은 원문 표기를 유지하세요.'
+        page.fill('#instructions', ('어조와 문맥을 유지하세요.\n'*280)[:3998-len(guide)]+'\n'+guide+'\n'+note)
+        page.eval_on_selector('#instructions','el=>el.scrollTop=el.scrollHeight')
+        page.evaluate('''async () => {
+            await Promise.allSettled(document.getAnimations().map(a=>a.finished));
+            await new Promise(requestAnimationFrame);
+        }''')
+        assert page.evaluate("document.querySelector('.u467-mr').scrollTop===document.querySelector('#instructions').scrollTop")
+        assert page.inner_text('.u467-mr mark')==note
+        capture(page,platform+'-limit')
+    page.fill('#instructions', full + '<extra>')
+    assert page.is_disabled('#saveSettings')
+    assert page.get_attribute('#instructions','aria-invalid')=='true'
+    assert page.inner_text('.u467-mr mark')=='<extra>'
+    assert not page.query_selector('extra')
+    page.click('#apiTab')
+    assert page.is_disabled('#saveSettings') and page.is_visible('#limitError')
+    page.click('#instructionsTab')
+    page.fill('#instructions',full)
+    assert page.inner_text('#instructionCount')=='4,000 / 4,000'
+    assert page.is_enabled('#saveSettings')
+    page.click('#saveSettings')
+    page.wait_for_selector('#settings',state='hidden')
+    page.reload()
+    page.wait_for_selector('#instructionHint:enabled')
+    page.click('#instructionHint')
+    assert page.input_value('#instructions')==full
+    page.click('#close')
+    page.wait_for_selector('#settings',state='hidden')
+    page.fill('#source',long_text,timeout=20000)
+    page.press('#source','Control+Enter')
+    page.wait_for_selector('#copy:enabled')
+    request=page.evaluate("calls.filter(c=>c.op==='translate').at(-1).data")
+    assert request['text']==long_text and request['instructions']==full
+    assert page.evaluate('document.querySelector("#source").scrollHeight > document.querySelector("#source").clientHeight')
+    layout()
+    page.click('#instructionHint')
+    page.fill('#instructions',instructions)
+    page.click('#saveSettings')
+    page.wait_for_selector('#settings',state='hidden')
     page.fill('#source', 'Open the door.')
     for model in ['gpt','gemini','gemma','Q4_K_M','Q8_0']:
         choose_model(model)
@@ -371,6 +426,12 @@ def test_page(browser, platform, width, height):
         page.evaluate('document.activeElement.blur()')
         layout()
         capture(page,'android-landscape' if width == 850 else platform)
+    if width in (1040,375):
+        page.press('#theme','Space')
+        assert page.evaluate("document.documentElement.dataset.theme")=='light'
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-light')
+        page.press('#theme','Enter')
     if mobile:
         page.evaluate("document.querySelector('#modelInfo').textContent='gemini-'+'long-model-name-'.repeat(7)")
         page.evaluate("document.querySelector('#output').textContent = '긴 문장 '.repeat(800)")

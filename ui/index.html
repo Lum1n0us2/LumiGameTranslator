@@ -1,4 +1,5 @@
 <!-- Lucian UX/UI Prompt #008 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#008 -->
+<!-- Lucian UX/UI Prompt #467 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#467 -->
 <!doctype html>
 <html lang="ko" data-theme="dark">
 <head>
@@ -8,51 +9,67 @@
 <title>Lumi Game Translator</title>
 <style>
 :root {
-  color-scheme: dark;
-  --ux-page:#101211; --ux-surface:#1a1d1b; --ux-surface-2:#262a27; --ux-surface-3:#343a35;
-  --ux-ink:#f2f5ee; --ux-ink-2:#bcc3bb; --ux-line:#414840; --ux-muted:#a3aba2;
-  --ux-accent:#b8f74b; --ux-accent-ink:#152004; --error:#ffafa2;
-  --ux-mint:var(--ux-accent); --ux-ease:cubic-bezier(.2,.8,.2,1); --ux-spring:cubic-bezier(.34,1.45,.64,1);
-  --mono:Consolas,"Roboto Mono",monospace;
+  color-scheme:dark;
+  --ux-page:#1a1a1a; --ux-surface:#242424; --ux-surface-2:#303030; --ux-surface-3:#414141;
+  --ux-ink:#fff; --ux-ink-2:#d4d4d4; --ux-muted:#ababab; --ux-line:#4a4a4a;
+  --ux-accent:#81b4ff; --ux-fill:#0066ff; --ux-accent-ink:#fff; --ux-tint:#1b304d;
+  --ux-danger:#ff9999; --ux-warn:#ffca66; --error:var(--ux-danger);
+  --ux-mint:var(--ux-fill); --ux-ease:cubic-bezier(.2,.8,.2,1); --ux-spring:cubic-bezier(.34,1.45,.64,1);
+  --mono:"JetBrains Mono",Consolas,"Roboto Mono",monospace;
 }
 :root[data-theme=light] {
-  color-scheme: light;
-  --ux-page:#eff1eb; --ux-surface:#fff; --ux-surface-2:#e6ebdf; --ux-surface-3:#d3ddc9;
-  --ux-ink:#191f14; --ux-ink-2:#414b3f; --ux-muted:#56604f; --ux-line:#bbc4b6;
-  --ux-accent:#406903; --ux-accent-ink:#fff; --error:#9c2a19;
+  color-scheme:light;
+  --ux-page:#fff; --ux-surface:#fff; --ux-surface-2:#f4f5f7; --ux-surface-3:#e1e5eb;
+  --ux-ink:#1a1a1a; --ux-ink-2:#4a4a4a; --ux-muted:#62666e; --ux-line:#cbd0d8;
+  --ux-accent:#005ae0; --ux-tint:#edf4ff; --ux-danger:#b32128; --ux-warn:#955b00;
 }
 *,*::before,*::after{box-sizing:border-box}
-.ux{margin:0;background:var(--ux-page);color:var(--ux-ink);font:16px/1.5 "Segoe UI","Malgun Gothic",Roboto,sans-serif;
+.ux{margin:0;background:var(--ux-page);color:var(--ux-ink);font:400 16px/1.6 -apple-system,system-ui,"Segoe UI","Malgun Gothic",Roboto,sans-serif;
   letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-wrap:anywhere}
 button,input,textarea,select{font:inherit;color:inherit;min-width:0}
 button,select{cursor:pointer;min-height:44px;font-size:14px;font-weight:600}
-button{border:0;border-radius:7px;padding:0 14px;background:var(--ux-surface-2);transition:background-color .16s,color .16s}
+button{border:0;border-radius:2px;padding:0 16px;background:var(--ux-surface-2);transition:background-color .16s ease-out,color .16s ease-out}
 button:hover:enabled{background:var(--ux-surface-3)}
 button:active:enabled{transform:translateY(1px)}
 button:disabled,select:disabled{cursor:default;opacity:.55}
 .ux :focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .ux [hidden]{display:none!important}
-main{max-width:1050px;margin:auto;display:flex;flex-direction:column;padding:0 5vw 24px;min-height:100vh;min-height:100dvh}
+main{max-width:1280px;margin:auto;display:flex;flex-direction:column;padding:0 clamp(24px,4vw,48px) 16px;min-height:100vh;min-height:100dvh}
 header,.row,.bar,.submit,.brand,.options{display:flex;align-items:center;gap:12px}
 header,.bar,.submit,.between{justify-content:space-between}
-header{min-height:86px}
-h1{margin:0;font:bold italic 32px/1 Arial,sans-serif;letter-spacing:-2px;color:var(--ux-accent)}
-.brand span{font:600 12px/1.2 var(--mono);letter-spacing:.13em}
+header{min-height:84px;border-bottom:1px solid var(--ux-line);margin-bottom:24px}
+h1{margin:0;font-size:32px;font-weight:750;line-height:1;letter-spacing:-.055em}
+.brand span{font-size:12px;letter-spacing:.12em;font-weight:600;border-left:1px solid var(--ux-line);color:var(--ux-ink-2);padding-left:14px;margin-left:2px}
 .ghost{background:transparent;color:var(--ux-ink-2);padding:0 10px}
-.options{gap:4px}
-#theme{font-size:13px}
-.options button[aria-haspopup]{display:flex;align-items:center;justify-content:center;gap:7px}
-.options svg,#swapLanguages svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:end;gap:12px;margin:0 0 20px}
-#swapLanguages{display:grid;place-items:center;padding:0;min-height:46px;background:transparent;color:var(--ux-accent)}
+.options{gap:8px}
+.options button,#clear,#translate,.bar label,.bar h2{display:flex;align-items:center;justify-content:center;gap:8px}
+.options button[aria-haspopup]{background:transparent;border:1px solid var(--ux-line)}
+.options button:hover:enabled,.ghost:hover:enabled{background:var(--ux-surface-2)}
+#theme{width:44px;padding:0}
+[data-theme=dark] .moon,[data-theme=light] .sun{display:none}
+.options svg,#swapLanguages svg,.bar svg,#translate svg,footer svg,.closeIcon svg{
+  width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
+}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:end;gap:8px;margin-bottom:16px}
+.tools label{min-width:0}
+.language{position:relative;display:block;margin-top:6px}
+.language b{position:absolute;top:50%;left:16px;transform:translateY(-50%);color:var(--ux-accent);font:600 14px var(--mono);pointer-events:none}
+.language::after{content:"";position:absolute;right:18px;top:calc(50% - 6px);width:8px;height:8px;transform:rotate(45deg);border:solid var(--ux-ink-2);border-width:0 2px 2px 0;pointer-events:none}
+.tools .language select{margin:0;appearance:none;border-radius:2px;font-weight:600;padding:0 32px 0 48px;height:48px}
+#swapLanguages{display:grid;place-items:center;padding:0;min-height:48px;background:transparent;color:var(--ux-accent)}
 #swapLanguages svg{width:22px;height:22px}
-#swapLanguages:hover:enabled{background:var(--ux-surface-2)}
+#swapLanguages:hover:enabled{background:var(--ux-tint)}
 .workspace{display:flex;flex-direction:column;flex:1}
 .workspace .editor{min-width:0}
-:root[data-platform=windows] .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;column-gap:16px}
+:root[data-platform=windows] main{max-height:max(510px,100dvh)}
+:root[data-platform=windows] .workspace{display:grid;min-height:240px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;column-gap:16px}
 :root[data-platform=windows] .submit{grid-area:2/1/3/3;padding:18px 0 0}
 :root[data-platform=windows] #outputBox{grid-area:1/2}
-:root[data-platform=windows] #output{max-height:calc(100vh - 345px)}
+:root[data-platform=windows] .editor{min-height:0}
+@media(max-height:600px){
+  :root[data-platform=windows] header{min-height:64px;margin-bottom:12px}
+  :root[data-platform=windows] .tools{margin-bottom:12px}
+}
 :root[data-platform=android] kbd{display:none}
 .keyrow{display:flex;align-items:center;gap:8px}
 .keyrow button{flex:none;margin-top:6px}
@@ -64,39 +81,43 @@ h1{margin:0;font:bold italic 32px/1 Arial,sans-serif;letter-spacing:-2px;color:v
 .modelActions button{flex:none;font-size:13px;border:1px solid var(--ux-line);background:transparent;color:var(--ux-accent)}
 .modelActions small.error{color:var(--error)}
 .modelChoice{width:100%;text-overflow:ellipsis;font-weight:500}
-#instructions{display:block;flex:1;margin:8px 0;border-radius:6px;border:1px solid var(--ux-line);background:var(--ux-surface);padding:10px 12px;color:var(--ux-ink);font-size:16px;line-height:1.55;min-height:112px;word-break:normal}
-.ux #instructions:focus-visible{outline:2px solid var(--ux-accent)}
 #instructionHint{font-size:13px;color:var(--ux-accent);padding:0;background:transparent;margin-left:8px;min-height:28px;text-decoration:underline;text-underline-offset:3px}
-label,.label{display:block;color:var(--ux-ink-2);font-weight:600;font-size:14px}
-select,input{width:100%;border:1px solid var(--ux-line);background:var(--ux-surface);border-radius:6px;padding:10px 12px;min-height:46px;margin-top:6px;color:var(--ux-ink)}
+label,.label{display:block;color:var(--ux-ink-2);font-weight:500;font-size:14px}
+select,input{width:100%;border:1px solid var(--ux-line);background:var(--ux-surface);border-radius:2px;padding:10px 12px;min-height:46px;margin-top:6px;color:var(--ux-ink)}
 select{font-size:16px}
-.editor{display:flex;flex-direction:column;flex:1;min-height:200px;border:1px solid var(--ux-line);background:var(--ux-surface);border-radius:12px;padding:6px 20px 14px}
+.editor{display:flex;flex-direction:column;flex:1;min-height:200px;border:1px solid var(--ux-line);background:var(--ux-surface);padding:0 20px 16px}
 .editor:focus-within{border-color:var(--ux-accent)}
-.bar{min-height:52px;margin-bottom:6px;border-bottom:1px solid var(--ux-line);padding-bottom:4px}
-.bar label,.bar h2{margin:0;font-size:15px;font-weight:700;color:var(--ux-ink)}
-.index{margin-right:12px;color:var(--ux-accent);font:600 14px var(--mono)}
-textarea,.u008-code{width:100%;font-size:19px;line-height:1.65;flex:1;min-height:92px;resize:none;padding:5px 0;margin:0;border:0;background:none;caret-color:var(--ux-accent);overflow-wrap:anywhere;white-space:pre-wrap}
-.ux textarea:focus-visible{outline:none}
+.bar{min-height:56px;border-bottom:1px solid var(--ux-line)}
+.bar label,.bar h2{margin:0;font-size:15px;font-weight:650;color:var(--ux-ink)}
+.bar label svg,.bar h2 svg{color:var(--ux-accent)}
+#clear{padding:0 8px;font-weight:500;margin-right:-8px;font-size:14px}
+#clear svg{width:16px;height:16px}
+textarea,.u008-code{width:100%;font-size:18px;line-height:1.65;flex:1;min-height:0;resize:none;padding:0;margin:16px 0 0;border:0;background:none;caret-color:var(--ux-accent);overflow-wrap:anywhere;white-space:pre-wrap}
+#source:focus-visible,#output:focus-visible{outline:none}
+.editor:has(:focus-visible){outline:2px solid var(--ux-accent);outline-offset:2px}
 textarea::placeholder,.muted,.u008-code:empty::before{color:var(--ux-muted);opacity:1}
 .u008-code:empty::before{content:"번역 결과가 여기에 표시됩니다."}
-.u008-code{max-height:50vh;overflow:auto;user-select:text;word-break:normal}
-.counter{text-align:right;color:var(--ux-muted);font:13px var(--mono);margin-top:10px}
+.u008-code{overflow:auto;user-select:text;word-break:normal}
 .submit{padding:14px 0}
 #status,#saveStatus{font-size:14px;color:var(--ux-ink-2);margin:0}
 #status.error,#saveStatus.error{color:var(--error)}
-.primary{min-height:48px;min-width:132px;font-size:16px;background:var(--ux-accent);color:var(--ux-accent-ink);font-weight:750;flex:none}
-.primary:hover:enabled{background:var(--ux-accent);filter:brightness(1.07)}
-kbd{font:12px var(--mono);margin-left:12px;opacity:.8}
-footer{margin-top:16px;font:13px/1.6 var(--mono);color:var(--ux-muted)}
-footer>div{display:flex;align-items:center;min-width:0}
+.primary{min-height:48px;min-width:132px;border-radius:0;font-size:16px;background:var(--ux-fill);color:var(--ux-accent-ink);font-weight:650;flex:none}
+.primary:hover:enabled,.model button[data-action=start]:hover{background:#005de9}
+#translate{padding:0 22px;gap:10px}
+#translate:disabled{opacity:1;background:var(--ux-surface-3);color:var(--ux-ink-2)}
+#translate svg{width:20px;height:20px}
+kbd{font:12px var(--mono);padding-left:12px;border-left:1px solid currentColor;opacity:.9}
+footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--ux-line);font:13px/1.6 var(--mono);color:var(--ux-muted)}
+footer>div{display:flex;align-items:center;gap:6px;min-width:0}
+footer svg{width:16px;height:16px}
 #modelInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #instructionHint{flex:none}
 footer span:last-child{flex:none}
-dialog{color:var(--ux-ink);background:var(--ux-page);border:1px solid var(--ux-line);border-radius:14px;width:min(520px,96vw);padding:20px 24px;max-height:94vh;max-height:94dvh}
+dialog{color:var(--ux-ink);background:var(--ux-page);border:1px solid var(--ux-line);border-radius:4px;width:min(536px,96vw);padding:20px 24px;max-height:94vh;max-height:94dvh}
 #modelMenu{width:min(476px,94vw)}
 #modelMenu h3{font-size:14px;margin:20px 0 6px;color:var(--ux-ink-2)}
-.engineRow{display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;border:1px solid transparent;border-radius:8px;background:var(--ux-surface)}
-.engineRow:has(input:checked){border-color:var(--ux-accent)}
+.engineRow{display:flex;gap:8px;align-items:center;padding:6px 10px;margin:6px 0;border:1px solid transparent;border-radius:2px;background:var(--ux-surface)}
+.engineRow:has(input:checked){border-color:var(--ux-accent);background:var(--ux-tint)}
 .engineRow label{display:flex;align-items:center;gap:10px;min-height:46px;flex:none;width:106px;cursor:pointer;font-size:15px;color:var(--ux-ink)}
 .engineRow input{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--ux-accent);cursor:pointer}
 .engineRow select{margin:0;font-size:14px;padding:0 6px;min-height:44px;text-overflow:ellipsis}
@@ -105,25 +126,54 @@ dialog{color:var(--ux-ink);background:var(--ux-page);border:1px solid var(--ux-l
 .engineRow small{margin:0;text-align:right;color:var(--ux-muted);font-weight:400}
 #modelMenu .actions{margin-top:20px;gap:10px;padding-bottom:0}
 #modelNotice{margin:0;color:var(--error);font-size:13px}
-dialog::backdrop{background:rgba(0,0,0,.72)}
-dialog h2{font-size:22px;margin:0}
+dialog::backdrop{background:rgba(20,23,29,.68)}
+dialog h2{font-size:24px;letter-spacing:-.04em;margin:0}
+.closeIcon{width:44px;display:grid;place-items:center;padding:0}
+.closeIcon svg{width:22px;height:22px}
 .settingsTabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--ux-line);margin:4px 0 0}
 .settingsTabs button{border-radius:0;background:transparent;font-size:16px;color:var(--ux-ink-2);border-bottom:3px solid transparent}
 .settingsTabs button[aria-selected=true]{color:var(--ux-accent);border-color:var(--ux-accent)}
-#familyButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0;background:var(--ux-surface);border-radius:8px;padding:3px}
+#familyButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0;border:1px solid var(--ux-line)}
 #familyButtons button{padding:0 2px;color:var(--ux-ink-2);background:transparent}
 #familyButtons button:hover{background:var(--ux-surface-2)}
-#familyButtons button[aria-pressed=true]{background:var(--ux-surface-3);color:var(--ux-accent)}
+#familyButtons button[aria-pressed=true]{background:var(--ux-tint);color:var(--ux-accent)}
 .sharedKey{color:var(--ux-muted);font-size:12px;font-weight:400;margin-left:5px}
 #keyInfo{margin:12px 0 0;color:var(--ux-muted)}
 #instructionsPanel{display:flex;flex-direction:column;height:100%;padding:20px 0 6px}
 #instructionCount{font:13px var(--mono);color:var(--ux-muted)}
+.u467-cd{flex:1;display:flex;flex-direction:column;min-height:138px;margin:8px 0;border:1px solid var(--ux-line);border-radius:2px;background:var(--ux-surface)}
+.u467-cd:focus-within{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u467.is-over .u467-cd{outline-color:var(--ux-danger);border-color:var(--ux-danger)}
+.u467-fd{position:relative;flex:1;min-height:84px}
+.u467-ta,.u467-mr{position:absolute;inset:0;height:100%;width:100%;margin:0;padding:12px 14px;min-height:0;font:inherit;letter-spacing:normal;white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word;overflow:auto;scrollbar-gutter:stable}
+.u467-mr{color:transparent;pointer-events:none;overflow:hidden}
+.u467-mr mark{color:transparent;background:color-mix(in srgb,var(--ux-danger) 26%,transparent);animation:u467-hl .3s var(--ux-ease)}
+@keyframes u467-hl{from{background:transparent}}
+.u467 .u467-ta:focus-visible{outline:none}
+.u467-bt{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 10px;border-top:1px solid var(--ux-line)}
+.u467.is-over #instructionCount,#limitError{color:var(--ux-danger)}
+#limitError{margin:0;font-size:13px}
+#instructionsTab.is-over{color:var(--ux-danger)}
+.u467-cd.is-shake{animation:u467-shake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes u467-shake{15%{transform:translateX(-6px)}35%{transform:translateX(5px)}55%{transform:translateX(-3px)}75%{transform:translateX(2px)}}
+.u467-rg{--u467-c:var(--ux-accent);position:relative;width:30px;height:30px;display:grid;place-items:center;transform:scale(var(--u467-k,.74));transition:transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u467-rg svg{position:absolute;inset:0;width:30px;height:30px;transform:rotate(-90deg)}
+.u467-rg circle{fill:none;stroke-width:3}
+.u467-rg .bg{stroke:color-mix(in srgb,var(--ux-ink) 11%,transparent)}
+.u467-rg .fg{stroke:var(--u467-c);stroke-linecap:round;transition:stroke-dasharray .25s var(--ux-ease),stroke .25s var(--ux-ease)}
+.u467-rg b{font-size:10.5px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--u467-c);opacity:0;transform:scale(.5);transition:opacity .2s var(--ux-ease),transform .35s var(--ux-spring),color .25s var(--ux-ease)}
+.u467.is-warn .u467-rg,.u467.is-over .u467-rg{--u467-k:1}
+.u467.is-warn .u467-rg{--u467-c:var(--ux-warn)}
+.u467.is-over .u467-rg{--u467-c:var(--ux-danger)}
+.u467.is-warn .u467-rg b,.u467.is-over .u467-rg b{opacity:1;transform:none}
+.u467-rg.is-nudge{animation:u467-nudge .3s var(--ux-ease)}
+@keyframes u467-nudge{30%{translate:-3px 0}65%{translate:2px 0}}
 #reasoning{margin-top:16px}
 #effortValue{font-size:14px;font-weight:700;color:var(--ux-accent)}
 #effortControl{padding:0 4px}
 #effort{display:block;appearance:none;background:transparent;padding:0;margin:0;border:none;height:44px;min-height:44px;cursor:pointer;accent-color:var(--ux-accent)}
-#effort::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--ux-accent) var(--position),var(--ux-surface-3) var(--position))}
-#effort::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:var(--ux-accent);box-shadow:0 0 0 3px var(--ux-page)}
+#effort::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--ux-surface-3)}
+#effort::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:var(--ux-accent);outline:2px solid var(--ux-page)}
 #effortTicks{display:flex;justify-content:space-between;margin:-3px 9px 8px;font-size:12px;color:var(--ux-muted)}
 #effortTicks span{width:0;display:flex;justify-content:center;white-space:nowrap}
 #effortTicks .current{color:var(--ux-accent);font-weight:700}
@@ -134,7 +184,7 @@ dialog h2{font-size:22px;margin:0}
   .settingsTabs{margin:0}
   #familyButtons{margin:8px 0}
   #instructionsPanel{padding:8px 0 0}
-  #instructions{min-height:84px}
+  .u467-cd{min-height:136px}
 }
 @media(max-width:355px){
   #familyButtons button{font-size:13px}
@@ -155,7 +205,7 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
 .model[data-phase=failed] p,#modelError{color:var(--error)}
 .model .row{gap:6px}
 .model button{font-size:14px;padding:0 12px}
-.model button[data-action=start]{color:var(--ux-accent-ink);background:var(--ux-accent)}
+.model button[data-action=start]{color:var(--ux-accent-ink);background:var(--ux-fill)}
 .model button[data-action=confirmDelete]{color:var(--error)}
 .model progress{display:block;width:100%;height:7px;margin-top:12px;border:0;border-radius:4px;overflow:hidden;accent-color:var(--ux-accent)}
 .model progress::-webkit-progress-bar{background:var(--ux-surface-3)}
@@ -172,11 +222,7 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
 fieldset{min-inline-size:0}
 .actions .row{justify-content:flex-end;margin-top:6px}
 .u008-box{position:relative}
-.u008-code{position:relative}
-.u008-code::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--ux-mint) 30%,transparent) 50%,transparent 80%);transform:translateX(-110%);pointer-events:none;display:none}
-.u008.is-copied .u008-code::after{display:block;animation:u008-sweep .7s var(--ux-ease)}
-@keyframes u008-sweep{to{transform:translateX(110%)}}
-.u008-btn{position:relative;flex:none;width:46px;height:46px;border:0;padding:0;border-radius:13px;background:var(--ux-surface-2);color:var(--ux-ink-2);display:grid;place-items:center;transition:background-color .35s var(--ux-ease),color .35s var(--ux-ease),transform .45s var(--ux-spring)}
+.u008-btn{position:relative;flex:none;width:46px;height:46px;border:0;padding:0;border-radius:2px;background:transparent;color:var(--ux-ink-2);display:grid;place-items:center;transition:background-color .35s var(--ux-ease),color .35s var(--ux-ease),transform .45s var(--ux-spring)}
 .u008-btn:hover:enabled{background:var(--ux-surface-3);color:var(--ux-ink)}
 .u008-btn:active:enabled{transform:scale(.88)}
 .u008-btn svg{position:absolute;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
@@ -186,8 +232,7 @@ fieldset{min-inline-size:0}
 .u008.is-copied .u008-cp{opacity:0;transform:scale(.4) rotate(30deg)}
 .u008.is-copied .u008-ok{opacity:1;transform:none}
 .u008.is-copied .u008-ok path{stroke-dashoffset:0}
-.u008.is-copied .u008-box{box-shadow:0 0 0 1.5px var(--ux-mint);border-radius:13px}
-.u008-tip{position:absolute;right:-6px;top:-44px;padding:7px 12px;border-radius:10px;background:var(--ux-ink);color:var(--ux-page);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(8px) scale(.8);transform-origin:80% 100%;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
+.u008-tip{position:absolute;right:-6px;top:-44px;padding:7px 12px;border-radius:2px;background:var(--ux-ink);color:var(--ux-page);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(8px) scale(.8);transform-origin:80% 100%;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
 .u008-tip::after{content:"";position:absolute;right:24px;bottom:-5px;width:10px;height:10px;background:inherit;border-radius:2px;transform:rotate(45deg)}
 .u008.is-copied .u008-tip{opacity:1;transform:none}
 @media(max-width:600px){
@@ -198,13 +243,20 @@ fieldset{min-inline-size:0}
   .brand span{font-size:10px;max-width:76px}
   .options{gap:4px}
   .options button[aria-haspopup],.ghost{gap:5px;padding:0 8px}
-  .tools{gap:4px;margin-bottom:12px}
+  .tools{gap:4px;margin-bottom:12px;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
+  .language b{left:10px;font-size:12px}
+  .language::after{right:12px}
+  .tools .language select{height:44px;padding:0 24px 0 34px}
+  #swapLanguages{min-height:44px}
+  #translate{padding:0 14px;gap:6px}
+  #translate svg{width:18px;height:18px}
+  .options button[aria-haspopup]{padding:0 10px}
   .engineRow{padding:6px 8px;gap:4px}
   .engineRow label{gap:6px;width:84px;font-size:14px}
   .engineRow select{font-size:13px;padding:0 3px}
   select{font-size:14px;padding:8px 5px}
-  .editor{min-height:176px;padding:5px 13px 10px}
-  textarea,.u008-code{font-size:17px}
+  .editor{min-height:176px;padding:0 14px 12px}
+  textarea,.u008-code{font-size:16px;margin-top:10px}
   kbd{display:none}
   .submit{padding:12px 0}
   .primary{min-width:100px}
@@ -214,7 +266,7 @@ fieldset{min-inline-size:0}
 }
 @media(max-width:490px){.brand span{display:none}}
 @media(max-width:355px){
-  .options svg{display:none}
+  .options button[aria-haspopup] svg{display:none}
   .options button[aria-haspopup]{min-width:46px}
   .engineRow label{width:78px;font-size:13px}
   .engineRow{padding:5px}
@@ -225,17 +277,17 @@ fieldset{min-inline-size:0}
   #modelMenu .actions{margin-top:10px}
   #modelMenu .engineRow{padding-block:3px}
 }
-.brand svg{width:36px;height:36px;flex:none}
+.brand svg{width:40px;height:40px;flex:none}
 :root[data-platform=android] main{height:100vh;height:100dvh;min-height:0;padding:0 clamp(10px,3.5vw,32px) 10px}
 :root[data-platform=android] .brand{gap:8px}
 :root[data-platform=android] .brand svg{width:32px;height:32px}
-:root[data-platform=android] header{min-height:58px}
+:root[data-platform=android] header{min-height:64px;margin-bottom:12px}
 :root[data-platform=android] .workspace{flex:1 0 auto;min-height:0}
 :root[data-platform=android] .editor{flex:1 1 0;min-height:136px}
 :root[data-platform=android] .bar{flex:none;min-height:44px;margin-bottom:2px}
 :root[data-platform=android] #source,:root[data-platform=android] #output{min-height:40px;max-height:none;overflow:auto;overscroll-behavior:contain}
-:root[data-platform=android] .counter{margin-top:4px}
-:root[data-platform=android] footer{margin-top:6px;gap:6px}
+
+:root[data-platform=android] footer{margin-top:6px;padding-top:4px;gap:6px;font-size:12px;border:0}
 :root[data-platform=android] .tools label{min-width:0}
 @media(max-height:650px){
   :root[data-platform=android] header{min-height:50px}
@@ -247,13 +299,14 @@ fieldset{min-inline-size:0}
   :root[data-platform=android] .primary{min-height:44px}
   :root[data-platform=android] .u008-btn{width:44px;height:44px;background:transparent}
   :root[data-platform=android] .u008.is-copied .u008-btn{background:var(--ux-mint)}
-  :root[data-platform=android] .counter{margin-top:0}
+  :root[data-platform=android] .language{margin-top:3px}
+  :root[data-platform=android] .tools .language select{margin:0}
   :root[data-platform=android] .actions{padding:4px 0 0}
   :root[data-platform=android] .actions .row{margin:0}
 }
 @media(min-width:540px) and (max-height:500px){
   :root[data-platform=android] main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(252px,1fr) auto;column-gap:14px;padding:0 12px 4px}
-  :root[data-platform=android] header{gap:8px;min-height:52px}
+  :root[data-platform=android] header{gap:8px;min-height:52px;margin:0;border:none}
   :root[data-platform=android] .brand span,:root[data-platform=android] h1{display:none}
   :root[data-platform=android] .tools{margin:0;gap:4px;align-items:center}
   :root[data-platform=android] .options button[aria-haspopup]{padding:0 7px}
@@ -261,11 +314,14 @@ fieldset{min-inline-size:0}
   :root[data-platform=android] .tools label{font-size:0}
   :root[data-platform=android] .tools select{margin:0;font-size:14px;padding:6px}
   :root[data-platform=android] .workspace,:root[data-platform=android] footer{grid-column:1/-1}
-  :root[data-platform=android] .editor{min-height:98px}
-  :root[data-platform=android] #source,:root[data-platform=android] #output{font-size:16px;line-height:1.4}
+  :root[data-platform=android] .editor{min-height:96px;padding-bottom:4px}
+  :root[data-platform=android] #source,:root[data-platform=android] #output{font-size:16px;line-height:1.4;margin-top:4px}
   :root[data-platform=android] .submit{padding:4px 0}
-  :root[data-platform=android] .counter{display:none}
-  :root[data-platform=android] footer{margin:0}
+  :root[data-platform=android] .language{margin:0}
+  :root[data-platform=android] .tools .language select{padding:0 24px 0 34px}
+  :root[data-platform=android] .language b{left:10px;font-size:12px}
+  :root[data-platform=android] .language::after{right:11px}
+  :root[data-platform=android] footer{margin:0;padding:0}
 }
 @media(min-width:540px) and (max-height:335px){
   :root[data-platform=android] main{grid-template-rows:auto minmax(244px,1fr);padding-bottom:0}
@@ -289,41 +345,39 @@ fieldset{min-inline-size:0}
 <header>
   <div class="brand">
     <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-      <path fill="#101710" d="M2 0H14V1H15V2H16V14H15V15H14V16H2V15H1V14H0V2H1V1H2Z"/>
-      <path fill="#344334" d="M2 0H14V1H2V2H1V14H0V2H1V1H2Z"/>
-      <path fill="#476b23" d="M3 4H15V8H13V7H11V14H7V7H5V8H3Z"/>
-      <path fill="#b8f74b" d="M2 3H14V7H12V6H10V13H6V6H4V7H2Z"/>
-      <path fill="#edffc6" d="M2 3H14V4H2ZM6 6H7V12H6Z"/>
-      <path fill="#88d429" d="M9 6H10V13H6V12H9ZM12 6H14V7H12ZM2 6H4V7H2Z"/>
+      <path fill="#0066FF" d="M2 0H14V1H15V2H16V14H15V15H14V16H2V15H1V14H0V2H1V1H2Z"/>
+      <path fill="#FFFFFF" d="M3 3H13V4H14V7H12V6H10V11H11V13H5V11H6V6H4V7H2V4H3Z"/>
     </svg>
     <h1>LUMI</h1><span>GAME TRANSLATOR</span>
   </div>
   <div class="options">
-    <button class="ghost" id="theme">밝게</button>
+    <button class="ghost" id="theme" aria-label="밝은 테마로 전환">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>
+    </button>
     <button id="modelButton" aria-haspopup="dialog" aria-controls="modelMenu" aria-label="번역 모델"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 6 8-4 8 4-8 4-8-4Zm0 4 8 4 8-4M2 14l8 4 8-4"/></svg>모델</button>
     <button id="settingsButton" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 6h4m5 0h9M1 14h9m5 0h4"/><circle cx="7.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>설정</button>
   </div>
 </header>
 <div class="tools">
-  <label>원문 언어<select id="sourceLanguage"></select></label>
+  <label>원문 언어<span class="language"><b aria-hidden="true" id="sourceLanguageCode"></b><select id="sourceLanguage"></select></span></label>
   <button id="swapLanguages" aria-label="원문 언어와 번역 언어 바꾸기" title="번역 방향 바꾸기">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>
   </button>
-  <label>번역 언어<select id="target"></select></label>
+  <label>번역 언어<span class="language"><b aria-hidden="true" id="targetCode"></b><select id="target"></select></span></label>
 </div>
 <div class="workspace">
 <section class="editor" id="inputBox">
-  <div class="bar"><label for="source"><span class="index">01</span>원문</label><button id="clear" class="ghost" disabled>지우기</button></div>
-  <textarea id="source" rows="3" placeholder="게임 대사나 설명을 입력하세요." spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4000" dir="auto"></textarea>
-  <div class="counter" id="count">0 / 4,000</div>
+  <div class="bar"><label for="source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 10h12M3 15h18M3 20h9"/></svg>원문</label><button id="clear" class="ghost" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>지우기</button></div>
+  <textarea id="source" rows="3" placeholder="게임 대사나 설명을 입력하세요." spellcheck="false" autocapitalize="off" autocomplete="off" dir="auto"></textarea>
 </section>
 <div class="submit">
   <p id="status" role="status"></p>
-  <button class="primary" id="translate" disabled><span id="translateLabel">번역하기</span><kbd>Ctrl ↵</kbd></button>
+  <button class="primary" id="translate" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg><span id="translateLabel">번역하기</span><kbd>Ctrl ↵</kbd></button>
 </div>
 <section class="editor u008" id="outputBox" aria-labelledby="resultLabel">
   <div class="bar">
-    <h2 id="resultLabel"><span class="index">02</span>번역</h2>
+    <h2 id="resultLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h12M8 3v2m3 0c-1 6-4 9-8 11m2-8c1 3 3 5 6 7m1 6 5-12 5 12m-8-4h6"/></svg>번역</h2>
     <div class="u008-box">
       <button class="u008-btn" id="copy" aria-label="번역 복사" title="번역 복사" disabled>
         <svg class="u008-cp" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>
@@ -335,11 +389,11 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.7</span></footer>
+<footer class="row between"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.8</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
-    <div class="row between"><h2 id="settingsTitle">설정</h2><button type="button" id="close" class="ghost">닫기</button></div>
+    <div class="row between"><h2 id="settingsTitle">설정</h2><button type="button" id="close" class="ghost closeIcon" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="settingsTabs" role="tablist" aria-label="설정 메뉴">
       <button type="button" id="apiTab" role="tab" aria-selected="true" aria-controls="apiPanel">API 설정</button>
       <button type="button" id="instructionsTab" role="tab" aria-selected="false" aria-controls="instructionsPanel" tabindex="-1">번역 지침</button>
@@ -391,20 +445,26 @@ fieldset{min-inline-size:0}
       <small>모델 설치와 삭제는 즉시 적용됩니다. 설정을 닫아도 다운로드는 계속됩니다.</small>
     </fieldset>
     </section>
-    <section id="instructionsPanel" role="tabpanel" aria-labelledby="instructionsTab" hidden>
-      <div class="row between">
-        <label for="instructions">말투와 용어 규칙</label>
-        <span id="instructionCount"></span>
+    <section id="instructionsPanel" class="u467" role="tabpanel" aria-labelledby="instructionsTab" hidden>
+      <label for="instructions">말투와 용어 규칙</label>
+      <div class="u467-cd">
+        <div class="u467-fd">
+          <div class="u467-mr" aria-hidden="true"></div>
+          <textarea class="u467-ta" id="instructions" rows="7" placeholder="대사는 존댓말로 번역하고, 캐릭터 이름은 원문 그대로 두세요." aria-describedby="instructionsNote instructionCount limitError" spellcheck="false"></textarea>
+        </div>
+        <div class="u467-bt">
+          <span id="instructionCount"></span>
+          <span class="u467-rg" aria-hidden="true"><svg viewBox="0 0 30 30"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg><b></b></span>
+        </div>
       </div>
-      <textarea id="instructions" rows="7" maxlength="1500" placeholder="예: 대사는 존댓말로 번역하고, 캐릭터 이름은 원문 그대로 두세요." aria-describedby="instructionsNote" spellcheck="false"></textarea>
-      <small id="instructionsNote">모든 모델에 적용됩니다. 클라우드 모델은 지침과 원문을 함께 전송합니다. 비워 두면 기본 번역을 사용합니다.</small>
+      <small id="instructionsNote">모든 모델에 적용됩니다. 클라우드 모델에는 지침과 원문을 함께 보냅니다. 비워 두면 기본 번역을 사용합니다.</small>
     </section>
     </div>
-    <div class="actions"><p id="saveStatus" role="status"></p><div class="row"><button class="primary" type="submit">설정 저장</button></div></div>
+    <div class="actions"><p id="saveStatus" role="status"></p><p id="limitError" role="status" hidden></p><div class="row"><button class="primary" type="submit" id="saveSettings">설정 저장</button></div></div>
   </form>
 </dialog>
 <dialog id="modelMenu" aria-labelledby="modelTitle">
-  <div class="row between"><h2 id="modelTitle">번역 모델</h2><button id="closeModels" class="ghost">닫기</button></div>
+  <div class="row between"><h2 id="modelTitle">번역 모델</h2><button id="closeModels" class="ghost closeIcon" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div role="radiogroup" aria-labelledby="modelTitle">
     <h3>클라우드</h3>
     <div class="engineRow">
@@ -453,6 +513,7 @@ const preferred = {gpt:'gpt-4.1-mini',gemini:'gemini-2.5-flash',gemma:'gemma-3-2
 const lookups = {};
 const keys = {openai:'hasOpenAI', google:'hasGoogle'};
 const formats = ['Q4_K_M','Q8_0'];
+const languageCodes = {Chinese:'ZH',Japanese:'JA',English:'EN',Korean:'KO'};
 const languages = new Map([['Chinese','중국어'],['Japanese','일본어'],['English','영어'],['Korean','한국어']]);
 for (const [value,label] of languages) {
   $('sourceLanguage').add(new Option(label,value));
@@ -471,7 +532,10 @@ function display() {
   document.documentElement.dataset.platform = config.platform || (/Android/i.test(navigator.userAgent) ? 'android' : 'windows');
   document.documentElement.dataset.theme = config.theme;
   $('instructionHint').hidden = !config.instructions;
-  $('theme').textContent = config.theme === 'dark' ? '밝게' : '어둡게';
+  $('theme').title = config.theme === 'dark' ? '밝은 테마로 전환' : '어두운 테마로 전환';
+  $('theme').setAttribute('aria-label',$('theme').title);
+  $('sourceLanguageCode').textContent=languageCodes[config.sourceLanguage];
+  $('targetCode').textContent=languageCodes[config.target];
   $('sourceLanguage').value = config.sourceLanguage;
   $('target').value = config.target;
   const name = config.engine;
@@ -497,7 +561,6 @@ function controls() {
   $('translate').disabled = busy || (!needsModel && !$('source').value.trim());
   $('clear').disabled = busy || !$('source').value;
   $('copy').disabled = !$('output').textContent;
-  $('count').textContent = $('source').value.length.toLocaleString('ko-KR')+' / 4,000';
 }
 function clearCopy() {
   $('outputBox').classList.remove('is-copied');
@@ -682,10 +745,50 @@ for (const tab of tabs) {
     tabs[index].focus();
   };
 }
-function instructionCount() {
-  $('instructionCount').textContent=$('instructions').value.length.toLocaleString('ko-KR')+' / 1,500';
+const instructionLimit=4000;
+const instructionPanel=$('instructionsPanel');
+const mirror=instructionPanel.querySelector('.u467-mr');
+const ring=instructionPanel.querySelector('.u467-rg');
+const instructionCard=instructionPanel.querySelector('.u467-cd');
+const circumference=2*Math.PI*12;
+let lastLength=0;
+function replay(element,name) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  element.classList.remove(name);
+  void element.offsetWidth;
+  element.classList.add(name);
 }
-$('instructions').oninput=instructionCount;
+function instructionCount(typed=false) {
+  // Match Rust chars().count(), including code points outside the BMP.
+  const field=$('instructions'), chars=Array.from(field.value);
+  const n=chars.length, left=instructionLimit-n, over=left<0;
+  $('instructionCount').textContent=n.toLocaleString('ko-KR')+' / 4,000';
+  ring.querySelector('.fg').style.strokeDasharray=(circumference*Math.min(1,n/instructionLimit)).toFixed(2)+' '+circumference.toFixed(2);
+  ring.querySelector('b').textContent=over ? (left < -99 ? '!' : '−'+(-left)) : String(left);
+  instructionPanel.classList.toggle('is-warn',!over && left<=99);
+  instructionPanel.classList.toggle('is-over',over);
+  $('instructionsTab').classList.toggle('is-over',over);
+  field.setAttribute('aria-invalid',String(over));
+  $('saveSettings').disabled=editing || over;
+  $('limitError').hidden=!over;
+  $('limitError').textContent=over ? '번역 지침이 '+(-left).toLocaleString('ko-KR')+'자 초과됐습니다. 줄인 뒤 저장하세요.' : '';
+  mirror.replaceChildren();
+  if (over) {
+    const mark=document.createElement('mark');
+    mark.textContent=chars.slice(instructionLimit).join('');
+    mirror.append(chars.slice(0,instructionLimit).join(''),mark,'\u200b');
+    mirror.scrollTop=field.scrollTop;
+    if (typed && lastLength<=instructionLimit) replay(instructionCard,'is-shake');
+    else if (typed && n>lastLength) replay(ring,'is-nudge');
+  }
+  lastLength=n;
+  return !over;
+}
+$('instructions').oninput=()=>instructionCount(true);
+$('instructions').onscroll=()=>{ mirror.scrollTop=$('instructions').scrollTop; };
+instructionCard.onanimationend=e=>{
+  if (e.target===instructionCard) instructionCard.classList.remove('is-shake');
+};
 function effortLabel(value) {
   if (!value) return '기본';
   if (value==='0') return '끔';
@@ -697,7 +800,6 @@ function drawEffort() {
   const label=!value ? 'API 기본값' : budget && value!=='0' ? Number(value).toLocaleString('ko-KR')+' 토큰' : effortLabel(value);
   $('effortValue').textContent=label;
   slider.setAttribute('aria-valuetext',label);
-  slider.style.setProperty('--position',100*index/Number(slider.max)+'%');
   Array.from($('effortTicks').children).forEach((tick,i)=>tick.classList.toggle('current',index===i));
   $('effortNote').textContent=!value ? '모델의 기본 설정을 사용합니다.' :
     budget ? '추론에 사용할 토큰 예산입니다. 값이 클수록 시간과 비용이 늘 수 있습니다.' :
@@ -917,12 +1019,14 @@ $('settings').onclose = () => {
   }
   effortTicket++;
   $('prefs').reset();
+  instructionCount();
   draft = null;
 };
 function editingState(value) {
   editing = value;
   for (const element of $('prefs').elements) element.disabled = value;
   if (!value) {
+    instructionCount();
     renderDownloads();
     for (const provider of Object.keys(keys)) {
       const input = $(provider);
@@ -936,6 +1040,11 @@ $('settings').oncancel = e => { if (editing) e.preventDefault(); };
 $('prefs').onsubmit = async e => {
   e.preventDefault();
   if (editing) return;
+  if (!instructionCount()) {
+    selectTab($('instructionsTab'));
+    $('instructions').focus();
+    return;
+  }
   const loading = Object.keys(keys).filter(id=>lookups[id].pending ||
       ($(id).value.trim() && !lookups[id].valid));
   if (loading.length) {

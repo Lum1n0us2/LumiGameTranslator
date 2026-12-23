@@ -1,5 +1,79 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.8
+
+### 새 픽셀 T 아이콘과 화면
+
+![파란 바탕의 흰색 픽셀 T](docs/updates/0.0.8/icon.png)
+
+- Windows 실행 파일과 Android 런처, 앱 상단에 파란색 픽셀 T 아이콘을 적용했습니다.
+- 밝은 테마와 어두운 테마에 단색 버튼, 얇은 테두리와 선 아이콘을 적용했습니다. 화면 위쪽의 해 또는 달 버튼으로 테마를 바꿉니다.
+- 언어 이름 옆에 ZH, JA, EN, KO를 함께 표시합니다. Windows에서는 원문과 번역을 좌우로, Android에서는 위아래로 읽습니다.
+
+### 글자 수 변경
+
+- **원문**의 4,000자 제한과 글자 수 표시를 없앴습니다. 긴 글도 원문 전체를 한 번에 전달합니다. 클라우드 이용료가 늘 수 있으며, 선택한 모델의 토큰 한도를 넘으면 원문을 나누거나 지침을 줄여야 합니다.
+- **설정 → 번역 지침**에 최대 **4,000자**를 저장할 수 있습니다. 초과한 내용은 입력창에 남겨 두고 빨간색으로 표시합니다. 표시된 글자 수만큼 줄이면 다시 저장할 수 있습니다.
+- Android v0.0.4~v0.0.7 사용자는 기존 앱을 삭제하지 말고 그 위에 설치하세요.
+
+### 번역 화면
+
+![Windows 어두운 테마](docs/updates/0.0.8/windows.png)
+
+![Windows 밝은 테마](docs/updates/0.0.8/windows-light.png)
+
+| Android 어두운 테마 | Android 밝은 테마 |
+| --- | --- |
+| ![Android 어두운 테마](docs/updates/0.0.8/android.png) | ![Android 밝은 테마](docs/updates/0.0.8/android-light.png) |
+
+![Android 가로 화면](docs/updates/0.0.8/android-landscape.png)
+
+### 번역 지침
+
+![Windows 지침 편집과 글자 수](docs/updates/0.0.8/windows-instructions.png)
+
+![Windows 지침 초과 표시](docs/updates/0.0.8/windows-limit.png)
+
+| Android 지침 편집 | Android 지침 초과 표시 |
+| --- | --- |
+| ![Android 번역 지침](docs/updates/0.0.8/android-instructions.png) | ![Android 지침 초과 표시](docs/updates/0.0.8/android-limit.png) |
+
+<details>
+<summary>모델 선택과 API 설정</summary>
+
+![Windows 번역 모델](docs/updates/0.0.8/windows-models.png)
+
+![Android 번역 모델](docs/updates/0.0.8/android-models.png)
+
+![Windows GPT 설정](docs/updates/0.0.8/settings.png)
+
+![Android GPT 설정](docs/updates/0.0.8/android-settings.png)
+
+![Windows Gemini 설정](docs/updates/0.0.8/windows-gemini.png)
+
+![Android Gemini 설정](docs/updates/0.0.8/android-gemini.png)
+
+![Windows Gemma 설정](docs/updates/0.0.8/windows-gemma.png)
+
+![Android Gemma 설정](docs/updates/0.0.8/android-gemma.png)
+
+</details>
+
+<details>
+<summary>로컬 모델 관리</summary>
+
+![Windows 모델 설치와 삭제](docs/updates/0.0.8/windows-downloads.png)
+
+![Android 모델 설치와 삭제](docs/updates/0.0.8/android-downloads.png)
+
+![Windows 다운로드 진행률](docs/updates/0.0.8/windows-progress.png)
+
+![Android 다운로드 진행률](docs/updates/0.0.8/android-progress.png)
+
+</details>
+
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 대사와 지침, 테스트용 모델 목록과 모의 다운로드 상태를 사용했습니다. 복사 버튼과 지침 글자 수 표시에는 [Lucian UX/UI #008](https://lucianlabs.dev/uxui-prompt/#008)과 [#467](https://lucianlabs.dev/uxui-prompt/#467)을 적용했습니다.
+
 ## v0.0.7
 
 ### 번역 모델을 별도 메뉴에서 선택

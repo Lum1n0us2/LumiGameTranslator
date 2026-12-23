@@ -42,8 +42,8 @@ type Result<T> = std::result::Result<T, &'static str>;
 const LANGUAGES: [&str; 4] = ["Chinese", "Japanese", "English", "Korean"];
 
 fn prompt(r: &Request) -> Result<String> {
-    if r.text.trim().is_empty() || r.text.chars().count() > 4000 || r.text.contains('\0') {
-        return Err("원문을 1~4,000자로 입력하세요.");
+    if r.text.trim().is_empty() || r.text.contains('\0') {
+        return Err("번역할 원문을 입력하세요.");
     }
     if !LANGUAGES.contains(&r.source_language.as_str()) || !LANGUAGES.contains(&r.target.as_str()) {
         return Err("원문 언어와 번역 언어를 확인하세요.");
@@ -51,8 +51,8 @@ fn prompt(r: &Request) -> Result<String> {
     if r.source_language == r.target {
         return Err("원문 언어와 번역 언어를 다르게 선택하세요.");
     }
-    if r.instructions.chars().count() > 1500 || r.instructions.contains('\0') {
-        return Err("번역 지침은 1,500자 이내로 입력하세요.");
+    if r.instructions.chars().count() > 4000 || r.instructions.contains('\0') {
+        return Err("번역 지침은 4,000자 이내로 입력하세요.");
     }
     let instructions = r.instructions.trim();
     // Hy-MT3 can echo Korean when an English prompt asks for Chinese. Use
@@ -191,6 +191,9 @@ fn cloud(r: &Request, input: &str) -> Result<String> {
             ureq::Error::Status(400 | 404, _) => {
                 "API 키를 확인하고 목록에서 다른 모델을 선택하세요."
             }
+            ureq::Error::Status(413, _) => {
+                "요청이 너무 큽니다. 원문을 나누거나 번역 지침을 줄이세요."
+            }
             ureq::Error::Status(429, _) => "사용 한도를 확인하고 잠시 후 다시 시도하세요.",
             ureq::Error::Status(_, _) => "번역 서비스에서 요청을 처리하지 못했습니다.",
             _ => "번역 서비스에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
@@ -257,7 +260,7 @@ fn local(r: &Request, input: &str) -> Result<String> {
     match len {
         -1 => Err("모델을 열 수 없습니다. GGUF 파일을 확인하세요."),
         -2 => Err("모델 파일과 선택한 양자화 형식이 다릅니다."),
-        -3 => Err("모델의 처리 길이를 초과했습니다. 원문을 나누어 번역하세요."),
+        -3 => Err("로컬 모델의 토큰 한도를 초과했습니다. 원문을 나누거나 번역 지침을 줄이세요."),
         0..=65536 => nonempty(String::from_utf8_lossy(&buf[..len as usize]).to_string()),
         _ => Err("로컬 번역에 실패했습니다. 여유 메모리를 확인하세요."),
     }
@@ -495,7 +498,12 @@ mod tests {
                 };
                 assert_eq!(content, &formatted);
             }
-            r.instructions = "가".repeat(1501);
+            r.instructions = "가𠮷".repeat(2000);
+            r.text = "안녕하세요.\n".repeat(5000);
+            let long = prompt(&r).unwrap();
+            assert!(long.contains(&r.instructions));
+            assert!(long.ends_with(&r.text));
+            r.instructions.push('가');
             assert!(prompt(&r).is_err());
         }
     }
@@ -506,8 +514,10 @@ mod tests {
         r.model = "gemma-3-27b-it".into();
         r.key = "bad\r\nheader".into();
         assert!(api_call(&r, "hi").is_err());
-        r.text = "가".repeat(4001);
-        assert!(prompt(&r).is_err());
+        for invalid in ["", "  \n", "abc\0def"] {
+            r.text = invalid.into();
+            assert!(prompt(&r).is_err());
+        }
         assert!(parse_response(&Engine::Gpt, &json!({})).is_err());
     }
     #[test]
