@@ -2,6 +2,10 @@ name: LumiTrans release
 on:
   workflow_dispatch:
     inputs:
+      windows_only:
+        description: "Build only Windows for a desktop update"
+        type: boolean
+        default: false
       publish:
         description: "Publish a stable release for the package version after all checks pass"
         type: boolean
@@ -27,10 +31,14 @@ jobs:
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
-          grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
-          grep -Fq ">v$version<" ui/index.html
           grep -Fqx "## v$version" UPDATE.md
-          for file in icon windows android android-landscape android-landscape-translation settings android-settings windows-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress} android-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress}; do
+          files=(windows settings windows-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress})
+          if [[ "${{ inputs.windows_only }}" != "true" ]]; then
+            grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
+            grep -Fq ">v$version<" ui/index.html
+            files+=(icon android android-landscape android-landscape-translation android-settings android-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress})
+          fi
+          for file in "${files[@]}"; do
             image="docs/updates/$version/$file.png"
             test -s "$image"
             grep -Fq "$image" UPDATE.md
@@ -38,6 +46,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   models:
+    if: ${{ !inputs.windows_only }}
     needs: update
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -89,7 +98,7 @@ jobs:
           $notes = (Get-Content UPDATE.md -Raw) -split '<!-- archive -->', 2
           if ($notes.Count -ne 2) { throw 'Missing UPDATE.md archive marker' }
           Set-Content -Path dist/UPDATE.md -Value $notes[0] -NoNewline -Encoding utf8
-          Copy-Item SIGNING.md dist/
+          if ("${{ inputs.windows_only }}" -ne 'true') { Copy-Item SIGNING.md dist/ }
           New-Item -ItemType Directory -Path dist/docs/updates -Force | Out-Null
           Copy-Item -Recurse "docs/updates/${{ needs.update.outputs.version }}" dist/docs/updates/
           $info = (Get-Item dist/LumiTrans.exe).VersionInfo
@@ -101,7 +110,58 @@ jobs:
           path: LumiTrans-${{ needs.update.outputs.version }}-windows-x64.zip
           if-no-files-found: error
 
+  windows-startup:
+    needs: [update, windows]
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+      - name: Open the packaged executable and verify its WebView2 window
+        run: ./scripts/windows-startup.ps1 -Version '${{ needs.update.outputs.version }}'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-screenshots
+          path: captures/*.png
+          if-no-files-found: warn
+
+  publish-windows:
+    if: github.ref == 'refs/heads/main' && inputs.windows_only && inputs.publish
+    needs: [update, windows-startup]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+      - name: Publish Windows stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.update.outputs.version }}
+        run: |
+          zip="LumiTrans-$VERSION-windows-x64.zip"
+          sha256sum "$zip" > SHA256SUMS.txt
+          cat > notes.md <<EOF
+          **Windows 전용 업데이트**입니다. 실행 후 창 제목만 보이고 번역 화면이 흰색으로 남는 문제를 수정했습니다.
+
+          ZIP 전체를 새 폴더에 풀고 LumiTrans.exe를 실행하세요. 저장한 키, 번역 지침, 내려받은 모델은 기존 위치에서 읽습니다.
+
+          Android는 기존 [v1.0.1](https://github.com/$GH_REPO/releases/tag/v1.0.1)을 계속 사용하세요.
+
+          [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
+          EOF
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "LumiTrans $VERSION (Windows)" \
+            --notes-file notes.md "$zip" SHA256SUMS.txt
+
   android:
+    if: ${{ !inputs.windows_only }}
     needs: update
     runs-on: ubuntu-24.04
     steps:
@@ -146,7 +206,7 @@ jobs:
           retention-days: 1
 
   sign:
-    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish && !inputs.windows_only)
     needs: [update, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -234,8 +294,8 @@ jobs:
           if-no-files-found: warn
 
   publish:
-    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
-    needs: [update, windows, sign, capture, models]
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish && !inputs.windows_only)
+    needs: [update, windows-startup, sign, capture, models]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

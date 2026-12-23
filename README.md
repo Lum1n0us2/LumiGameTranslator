@@ -1,15 +1,20 @@
-# LumiTrans 1.0.1
+# LumiTrans
 
 LumiTrans는 Windows와 Android에서 이메일, 문서, 안내문, 일상 대화를 번역하는 앱입니다. 중국어, 일본어, 영어, 한국어 중에서 원문 언어와 번역 언어를 고르세요. GPT, Gemini, Gemma를 연결하거나 Hy-MT3를 내려받아 기기에서 번역할 수 있습니다.
 
-![LumiTrans로 열차 안내문을 번역하는 중](docs/updates/1.0.1/windows-translation.png)
+![LumiTrans로 열차 안내문을 번역하는 중](docs/updates/1.0.2/windows-translation.png)
 
 ## 설치
 
-[GitHub 정식 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v1.0.1)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
+Windows 최신 버전은 [v1.0.2](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v1.0.2), Android 최신 버전은 [v1.0.1](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v1.0.1)입니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
 
-- Windows 10/11 x64 프로그램은 `LumiTrans-1.0.1-windows-x64.zip` 전체를 풀고 `LumiTrans.exe`를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
+- Windows 10/11 x64 프로그램은 `LumiTrans-1.0.2-windows-x64.zip` 전체를 풀고 `LumiTrans.exe`를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
 - Android 9 이상 ARM64 기기는 Android System WebView를 최신으로 업데이트한 뒤 `LumiTrans-1.0.1-android-arm64.apk`를 설치하세요. **v0.0.3 이하 사용자는 한 번 삭제 후 재설치**해야 합니다. 앱을 삭제하면 API 키, 번역 지침과 가져온 모델이 지워집니다. 먼저 키와 지침, 원본 GGUF를 따로 보관하세요. v0.0.4부터 같은 인증서로 서명한 새 버전은 기존 앱 위에 설치할 수 있습니다.
+
+### Windows에서 흰 창만 보일 때
+
+1. 기존 앱을 닫고 v1.0.2 ZIP 전체를 새 폴더에 압축 해제한 뒤 그 폴더의 `LumiTrans.exe`를 실행하세요. 화면 아래 버전이 **v1.0.2**인지 확인하세요.
+2. WebView2 초기화 오류가 계속되면 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)을 복구하거나 설치하세요. 사용자 데이터 폴더를 지울 필요는 없습니다.
 
 ## 번역
 
@@ -95,11 +100,11 @@ scripts/android.sh
 gradle -p android assembleDebug
 ```
 
-서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 **LumiTrans release** 워크플로는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 [고정 키 서명](SIGNING.md) 및 에뮬레이터 검사까지 통과한 뒤 정식 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 **LumiTrans release** 워크플로에서 `windows_only`를 선택하면 Windows만 빌드합니다. Windows ZIP을 실제로 실행하고 기본 화면과 설정을 검사한 뒤 `main`에서 `publish`가 선택된 경우에만 정식으로 게시합니다. 두 플랫폼을 함께 배포할 때는 `windows_only`를 해제합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 [고정 키 서명](SIGNING.md) 및 에뮬레이터 검사까지 통과한 뒤 정식 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
 
 화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.
 
-업데이트마다 `LUMI_SHOTS=docs/updates/1.0.1 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 이전 기록이 시작되는 위치로 `<!-- archive -->` 표시를 옮기세요. Windows ZIP에는 이 표시 앞의 내용과 해당 버전의 이미지만 포함됩니다. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.
+Windows 전용 업데이트는 Windows 빌드에서 생성한 `windows.html`의 경로를 `LUMI_WINDOWS_HTML`에 지정하세요. 두 플랫폼을 함께 업데이트할 때는 이 값을 비워 둡니다. `LUMI_SHOTS=docs/updates/1.0.2 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 이전 기록이 시작되는 위치로 `<!-- archive -->` 표시를 옮기세요. Windows ZIP에는 이 표시 앞의 내용과 해당 버전의 이미지만 포함됩니다. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.
 
 실제 모델 검사는 GitHub Actions의 `models` 작업에서 수행합니다. Linux에서 직접 실행하려면 아래 명령을 사용하세요. 두 모델을 순서대로 총 약 3.26 GB 내려받고 번역을 검사한 뒤 지웁니다.
 

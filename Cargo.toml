@@ -1,6 +1,6 @@
 [package]
 name = "lumitrans"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 
 [lib]
@@ -20,7 +20,7 @@ unicode-segmentation = "1.14"
 wry = "0.53"
 tao = "0.34"
 clipboard-win = "5"
-windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

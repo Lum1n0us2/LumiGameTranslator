@@ -1,8 +1,10 @@
 use serde_json::{json, Value};
 use std::{
+    borrow::Cow,
     fs,
     path::PathBuf,
     ptr::{null, null_mut},
+    time::{Duration, Instant},
 };
 use tao::{
     dpi::{LogicalSize, PhysicalSize},
@@ -16,7 +18,51 @@ use windows_sys::Win32::{
     Security::Cryptography::{
         CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
     },
+    UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK},
 };
+
+use wry::{
+    http::{Request, Response},
+    WebViewBuilderExtWindows,
+};
+
+// Wry maps this in-process protocol to a virtual HTTPS origin on Windows.
+// Navigation and IPC must resolve to this exact document, never arbitrary data: URLs.
+const APP_URI: &str = "lumitrans://localhost/index.html";
+const WEBVIEW_URI: &str = "https://lumitrans.localhost/index.html";
+const PAGE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/windows.html"));
+
+fn serve_page(request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
+    if request.method() != "GET" || request.uri() != APP_URI {
+        return Response::builder()
+            .status(404)
+            .body(Cow::Borrowed(&[][..]))
+            .unwrap();
+    }
+    Response::builder()
+        .header("Content-Type", "text/html; charset=utf-8")
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .body(Cow::Borrowed(PAGE))
+        .unwrap()
+}
+
+fn startup_error(detail: &str) {
+    let title = "LumiTrans".encode_utf16().chain([0]).collect::<Vec<_>>();
+    let message = format!("번역 화면을 열지 못했습니다.\n\n{detail}")
+        .encode_utf16()
+        .chain([0])
+        .collect::<Vec<_>>();
+    // Both UTF-16 buffers are NUL-terminated and live until the dialog closes.
+    unsafe {
+        MessageBoxW(
+            null_mut(),
+            message.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
 
 type Result<T> = std::result::Result<T, &'static str>;
 const KEY_ERROR: &str = "이 Windows 계정에서 설정을 암호화하거나 복원하지 못했습니다.";
@@ -212,18 +258,38 @@ pub fn run() {
             let _ = proxy.send_event(format!("window.receive({id},{value})"));
         }
     });
-    let view = wry::WebViewBuilder::new()
-        .with_html(include_str!("../ui/index.html"))
-        .with_navigation_handler(|url| url == "about:blank")
+    let Ok(settings) = settings_path() else {
+        startup_error("Windows 사용자 폴더에 쓸 수 있는지 확인하세요.");
+        return;
+    };
+    // Keep the browser profile writable even if the ZIP is unpacked in Program Files.
+    let mut context = wry::WebContext::new(Some(settings.with_file_name("WebView2")));
+    let view = wry::WebViewBuilder::new_with_web_context(&mut context)
+        .with_https_scheme(true)
+        .with_custom_protocol("lumitrans".into(), |_, request| serve_page(request))
+        .with_url(APP_URI)
+        .with_navigation_handler(|url| url == WEBVIEW_URI)
         .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
         .with_devtools(false)
         .with_ipc_handler(move |req| {
-            let _ = tx.send(req.into_body());
+            if req.uri() == WEBVIEW_URI {
+                let _ = tx.send(req.into_body());
+            }
         })
-        .build(&window)
-        .expect("Install Microsoft Edge WebView2 Runtime");
+        .build(&window);
+    let view = match view {
+        Ok(view) => view,
+        Err(error) => {
+            startup_error(&format!("Microsoft Edge WebView2 Runtime을 설치하거나 복구한 후 다시 실행하세요.\n\n{error}"));
+            return;
+        }
+    };
+    // A successful controller creation does not imply a rendered document.
+    // The page sends a settings request at startup. Retry once if it never runs.
+    let mut startup = Some(Instant::now() + Duration::from_secs(12));
+    let mut retried = false;
     events.run(move |event, _, control| {
-        *control = ControlFlow::Wait;
+        *control = startup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
         match event {
             Event::WindowEvent {
                 window_id,
@@ -231,7 +297,18 @@ pub fn run() {
                 ..
             } if window_id == window.id() => *control = ControlFlow::Exit,
             Event::UserEvent(script) => {
+                startup = None;
                 let _ = view.evaluate_script(&script);
+            }
+            Event::MainEventsCleared if startup.is_some_and(|t| Instant::now() >= t) => {
+                if !retried && view.load_url(WEBVIEW_URI).is_ok() {
+                    retried = true;
+                    startup = Some(Instant::now() + Duration::from_secs(18));
+                    *control = ControlFlow::WaitUntil(startup.unwrap());
+                } else {
+                    startup_error("화면이 응답하지 않습니다. Microsoft Edge WebView2 Runtime을 복구하고 다시 실행하세요.");
+                    *control = ControlFlow::Exit;
+                }
             }
             _ => (),
         }
@@ -279,4 +356,27 @@ fn dpapi_reopens_settings_without_returning_secrets() {
     assert_eq!(deleted["hasOpenAI"], false);
     assert_eq!(deleted["hasGoogle"], true);
     fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn bundled_page_is_versioned_and_only_served_at_the_app_url() {
+    let get = |uri| serve_page(Request::get(uri).body(Vec::new()).unwrap());
+    let page = get(APP_URI);
+    assert_eq!(page.status(), 200);
+    assert_eq!(page.headers()["content-type"], "text/html; charset=utf-8");
+    let html = std::str::from_utf8(page.body()).unwrap();
+    assert!(html.contains(concat!(">v", env!("CARGO_PKG_VERSION"), "</span></footer>")));
+    assert!(html.contains("id=\"settingsButton\"") && html.contains("id=\"source\""));
+    for uri in [
+        "lumitrans://localhost/other",
+        "lumitrans://localhost/index.html?test",
+        "lumitrans://another/index.html",
+        "https://example.org/",
+    ] {
+        assert_eq!(get(uri).status(), 404);
+    }
+    assert_eq!(
+        serve_page(Request::post(APP_URI).body(Vec::new()).unwrap()).status(),
+        404
+    );
 }

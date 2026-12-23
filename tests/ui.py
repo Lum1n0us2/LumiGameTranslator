@@ -4,7 +4,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-source = (root / 'ui/index.html').read_text(encoding='utf-8')
+windows_html = os.getenv('LUMI_WINDOWS_HTML')
+source = Path(windows_html or root / 'ui/index.html').read_text(encoding='utf-8')
 shots = os.getenv('LUMI_SHOTS')
 if shots:
     Path(shots).mkdir(parents=True, exist_ok=True)
@@ -585,5 +586,6 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     for device in [('windows',1040,680),('windows',680,510),('android',375,740),
                    ('android',320,640),('android',850,410)]:
-        test_page(browser,*device)
+        if not windows_html or device[0]=='windows':
+            test_page(browser,*device)
     browser.close()

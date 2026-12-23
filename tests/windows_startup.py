@@ -55,12 +55,15 @@ def inspect_window(pid, version, shots):
     print('::notice::Controls ' + str([(c.element_info.control_type, c.element_info.automation_id, c.window_text()[:20]) for c in controls[:18]])[:700])
     if blue <= 80 or panels < image.width * image.height * .12:
         raise RuntimeError('Windows did not paint the main screen')
-    settings = window.child_window(auto_id='settingsButton',control_type='Button')
-    settings.wait('enabled',timeout=10)
+    # Chromium exposes accessible names even on runtimes that omit HTML IDs.
+    settings = window.child_window(title='설정', control_type='Button')
+    settings.wait('visible enabled', timeout=12)
     settings.invoke()
-    window.child_window(auto_id='openai', control_type='Edit').wait('visible',timeout=10)
+    window.child_window(title='OpenAI API 키', control_type='Edit').wait('visible', timeout=10)
     time.sleep(1)
-    capture(hwnd, shots / 'settings.png')
+    dialog = capture(hwnd, shots / 'settings.png')
+    if dialog.tobytes() == image.tobytes():
+        raise RuntimeError('Settings did not change the rendered window')
     print('::notice::Windows translator and settings rendered')
 
 
@@ -88,5 +91,7 @@ if __name__ == '__main__':
     try:
         check(Path(sys.argv[1]), sys.argv[2])
     except Exception as error:
-        print(f'::error::{type(error).__name__} {str(error)[:260]}')
+        import traceback
+        line = traceback.extract_tb(error.__traceback__)[1].lineno
+        print(f'::error::{type(error).__name__} near line {line} {str(error)[:260]}')
         raise

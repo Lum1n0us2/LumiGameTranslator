@@ -1,5 +1,62 @@
 # LumiTrans 업데이트 기록
 
+## v1.0.2
+
+### Windows 시작 화면 수정
+
+- **Windows 전용 업데이트**입니다. 실행 후 제목 표시줄과 흰 창만 나타나는 문제를 수정했습니다. 내장 화면에 전용 주소를 지정하고, 앱 안에서 해당 화면만 열리도록 제한했습니다.
+- WebView2가 사용하는 파일을 Windows 사용자 폴더에 저장합니다. 실행 폴더에 쓰기 권한이 없어도 시작할 수 있습니다. 초기화에 실패하면 오류 안내를 표시합니다.
+- GitHub Actions에서 Windows ZIP을 풀고 실제 실행 파일을 열어 번역 화면과 설정 창이 표시되는지 확인합니다.
+
+기존 앱을 닫고 ZIP 전체를 새 폴더에 풀어 **LumiTrans.exe**를 실행하세요. API 키, 번역 지침, 로컬 모델은 기존 위치에서 계속 사용합니다. Android는 [v1.0.1](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v1.0.1)을 그대로 사용하세요.
+
+### 첫 화면과 설정
+
+![Windows 첫 실행 화면](docs/updates/1.0.2/windows-empty.png)
+
+![Windows 설정 화면](docs/updates/1.0.2/settings.png)
+
+<details>
+<summary>번역 화면과 테마</summary>
+
+![Windows 번역 결과](docs/updates/1.0.2/windows.png)
+
+![Windows 밝은 테마](docs/updates/1.0.2/windows-light.png)
+
+![Windows 로컬 번역 중](docs/updates/1.0.2/windows-translation.png)
+
+![Windows 밝은 테마의 진행률](docs/updates/1.0.2/windows-translation-light.png)
+
+![Windows 중단한 번역](docs/updates/1.0.2/windows-stopped.png)
+
+</details>
+
+<details>
+<summary>모델과 번역 지침</summary>
+
+![Windows 모델 선택](docs/updates/1.0.2/windows-models.png)
+
+![Windows Gemini 설정](docs/updates/1.0.2/windows-gemini.png)
+
+![Windows Gemma 설정](docs/updates/1.0.2/windows-gemma.png)
+
+![Windows 로컬 모델 관리](docs/updates/1.0.2/windows-downloads.png)
+
+![Windows 모델 다운로드](docs/updates/1.0.2/windows-progress.png)
+
+![Windows 번역 지침](docs/updates/1.0.2/windows-instructions.png)
+
+![Windows 지침 글자 수 안내](docs/updates/1.0.2/windows-limit.png)
+
+</details>
+
+위 이미지는 Windows 실행 파일에 포함하는 화면을 Chromium에서 예시 데이터로 캡처한 것입니다. 실제 실행 파일의 시작 화면과 설정 창 캡처는 GitHub Actions의 `windows-screenshots` 아티팩트에서 확인할 수 있습니다.
+
+<!-- archive -->
+
+<details>
+<summary>이전 버전 업데이트 기록</summary>
+
 ## v1.0.1
 
 ### 긴 원문 자동 분할과 번역 중단
@@ -107,11 +164,6 @@
 </details>
 
 앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 원문과 번역 지침, 테스트용 모델 목록과 진행 상태를 사용했습니다. 진행 막대와 중단 버튼에 [Lucian UX/UI #083](https://lucianlabs.dev/uxui-prompt/#083)과 [#086](https://lucianlabs.dev/uxui-prompt/#086)을 적용했습니다.
-
-<!-- archive -->
-
-<details>
-<summary>이전 버전 업데이트 기록</summary>
 
 ## v1.0.0
 
