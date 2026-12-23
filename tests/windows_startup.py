@@ -3,6 +3,8 @@ import hashlib
 import os
 from pathlib import Path
 import socket
+import json
+import urllib.request
 import subprocess
 import sys
 import tempfile
@@ -24,15 +26,25 @@ def check(exe, version, profile, shots):
     process = subprocess.Popen([exe], cwd=exe.parent, env=env)
     try:
         with sync_playwright() as pw:
-            deadline = time.monotonic() + 45
+            deadline = time.monotonic() + 30
             while True:
                 if process.poll() is not None:
                     raise RuntimeError(f'LumiTrans exited with code {process.returncode}')
                 try:
                     browser = pw.chromium.connect_over_cdp(f'http://127.0.0.1:{port}', timeout=3000)
                     break
-                except BrowserError:
+                except BrowserError as connection_error:
                     if time.monotonic() > deadline:
+                        print('::error::' + str(connection_error).splitlines()[0][:260])
+                        print('::notice::WebView2 profile created ' + str((profile / 'WebView2').is_dir()))
+                        try:
+                            with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/list',timeout=2) as f:
+                                print('::notice::WebViews ' + str([(x.get('type'),x.get('url','')[:60]) for x in json.load(f)]))
+                        except OSError as e:
+                            print(f'::notice::DevTools status {e}')
+                        subprocess.run(['powershell','-NoProfile','-Command',
+                            f'$app=Get-Process -Id {process.pid}; Write-Output "::notice::Window $($app.MainWindowTitle) $($app.Responding)";'
+                            f'''Get-CimInstance Win32_Process -Filter "ParentProcessId={process.pid}" | ForEach-Object {{Write-Output "::notice::Child $($_.Name), debugging $($_.CommandLine.Contains('--remote-debugging-port'))"}}'''])
                         raise RuntimeError('WebView2 did not become available')
                     time.sleep(.5)
             print(f'::notice::WebView2 {browser.version}')
