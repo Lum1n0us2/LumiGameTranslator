@@ -24,7 +24,7 @@ def capture(name, rotation):
         Path('captures', name + '.png').write_bytes(png)
         if (width > height) != bool(rotation):
             continue
-        # Look for Lumi's blue pixel icon and both charcoal editor backgrounds.
+        # Look for the blue LumiTrans icon and both charcoal editor backgrounds.
         upper = image.crop((0, 0, width, height // 2))
         lower = image.crop((0, height // 2, width, height))
         colors = dict((rgb, n) for n, rgb in upper.getcolors(width * height))
@@ -41,13 +41,13 @@ def capture(name, rotation):
 if __name__ == '__main__':
     try:
         Path('captures').mkdir(exist_ok=True)
-        apk, = Path('.').glob('Lumi-*-android-arm64.apk')
-        baseline = Path('baseline/Lumi-0.0.7-android-arm64.apk')
+        apk, = Path('.').glob('LumiTrans-*-android-arm64.apk')
+        baseline = Path('baseline/Lumi-0.0.8-android-arm64.apk')
         if baseline.is_file():
             adb('install', str(baseline))
         adb('install', '-r', str(apk))
         if baseline.is_file():
-            print('::notice::Installed over the v0.0.7 release without uninstalling')
+            print('::notice::Installed over the v0.0.8 release without uninstalling')
         adb('shell', 'wm', 'size', '1080x2400')
         adb('shell', 'wm', 'density', '420')
         adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')

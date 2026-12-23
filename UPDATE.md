@@ -1,4 +1,94 @@
-# Lumi Game Translator 업데이트 기록
+# LumiTrans 업데이트 기록
+
+## v1.0.0
+
+### LumiTrans 정식 출시
+
+![파란색 픽셀 T 아이콘](docs/updates/1.0.0/icon.png)
+
+- 앱 이름을 **LumiTrans**로 바꿨습니다. Windows 창과 실행 파일, Android 홈 화면과 다운로드 알림에 새 이름을 적용했습니다.
+- 이메일, 문서, 일상 대화 등 원하는 글을 붙여넣을 수 있도록 원문 입력 안내를 바꿨습니다. 번역 지침에는 문체와 제품명, 회사명 표기 방법을 예시로 넣었습니다.
+- 작은 Android 화면에서도 상단의 **모델**과 **설정** 버튼을 한 줄로 표시합니다.
+
+### 기존 사용자 업데이트
+
+- Windows에서는 ZIP 전체를 풀고 **LumiTrans.exe**를 실행하세요. 저장한 API 키와 번역 지침, 내려받은 모델은 기존 위치에서 읽습니다.
+- Android v0.0.4부터 v0.0.8까지는 기존 앱 위에 APK를 설치하세요. 패키지와 서명을 유지했습니다. v0.0.3 이하에서는 키와 지침을 따로 보관한 뒤 기존 앱을 삭제하고 설치하세요.
+
+### 번역 화면
+
+![Windows 첫 화면](docs/updates/1.0.0/windows-empty.png)
+
+![Windows에서 열차 안내문을 한국어로 번역한 예시](docs/updates/1.0.0/windows.png)
+
+| Android 첫 화면 | Android 번역 결과 |
+| --- | --- |
+| ![Android 첫 화면](docs/updates/1.0.0/android-empty.png) | ![Android 번역 결과](docs/updates/1.0.0/android.png) |
+
+![Android 가로 화면](docs/updates/1.0.0/android-landscape.png)
+
+<details>
+<summary>밝은 테마</summary>
+
+![Windows 밝은 테마](docs/updates/1.0.0/windows-light.png)
+
+![Android 밝은 테마](docs/updates/1.0.0/android-light.png)
+
+</details>
+
+<details>
+<summary>번역 지침과 글자 수 표시</summary>
+
+![Windows 번역 지침](docs/updates/1.0.0/windows-instructions.png)
+
+![Android 번역 지침](docs/updates/1.0.0/android-instructions.png)
+
+![Windows 4,000자 초과 표시](docs/updates/1.0.0/windows-limit.png)
+
+![Android 4,000자 초과 표시](docs/updates/1.0.0/android-limit.png)
+
+</details>
+
+<details>
+<summary>모델 선택과 API 설정</summary>
+
+![Windows 번역 모델](docs/updates/1.0.0/windows-models.png)
+
+![Android 번역 모델](docs/updates/1.0.0/android-models.png)
+
+![Windows GPT 설정](docs/updates/1.0.0/settings.png)
+
+![Android GPT 설정](docs/updates/1.0.0/android-settings.png)
+
+![Windows Gemini 설정](docs/updates/1.0.0/windows-gemini.png)
+
+![Android Gemini 설정](docs/updates/1.0.0/android-gemini.png)
+
+![Windows Gemma 설정](docs/updates/1.0.0/windows-gemma.png)
+
+![Android Gemma 설정](docs/updates/1.0.0/android-gemma.png)
+
+</details>
+
+<details>
+<summary>로컬 모델 관리</summary>
+
+![Windows 모델 설치와 삭제](docs/updates/1.0.0/windows-downloads.png)
+
+![Android 모델 설치와 삭제](docs/updates/1.0.0/android-downloads.png)
+
+![Windows 다운로드 진행률](docs/updates/1.0.0/windows-progress.png)
+
+![Android 다운로드 진행률](docs/updates/1.0.0/android-progress.png)
+
+</details>
+
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 원문과 번역, 지침은 예시이며 모델 목록과 다운로드 진행률에는 테스트 데이터를 사용했습니다.
+
+<!-- archive -->
+
+<details>
+<summary>이전 버전 업데이트 기록</summary>
 
 ## v0.0.8
 
@@ -72,7 +162,7 @@
 
 </details>
 
-앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 대사와 지침, 테스트용 모델 목록과 모의 다운로드 상태를 사용했습니다. 복사 버튼과 지침 글자 수 표시에는 [Lucian UX/UI #008](https://lucianlabs.dev/uxui-prompt/#008)과 [#467](https://lucianlabs.dev/uxui-prompt/#467)을 적용했습니다.
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 원문과 지침, 테스트용 모델 목록과 모의 다운로드 상태를 사용했습니다. 복사 버튼과 지침 글자 수 표시에는 [Lucian UX/UI #008](https://lucianlabs.dev/uxui-prompt/#008)과 [#467](https://lucianlabs.dev/uxui-prompt/#467)을 적용했습니다.
 
 ## v0.0.7
 
@@ -134,7 +224,7 @@
 
 </details>
 
-앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 대사와 번역, 테스트용 모델 목록, 모의 다운로드 상태를 사용했습니다.
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 원문과 번역, 테스트용 모델 목록, 모의 다운로드 상태를 사용했습니다.
 
 ## v0.0.6
 
@@ -229,7 +319,7 @@
 
 ![Android Google 모델 목록](docs/updates/0.0.5/android-models.png)
 
-앱에 포함된 화면을 Chromium에서 캡처했습니다. 대사와 모델 목록은 예시이며 다운로드 진행률은 테스트용 값입니다.
+앱에 포함된 화면을 Chromium에서 캡처했습니다. 원문과 모델 목록은 예시이며 다운로드 진행률은 테스트용 값입니다.
 
 ## v0.0.4
 
@@ -261,7 +351,7 @@ v0.0.4부터 [같은 인증서](SIGNING.md)로 서명한 APK만 배포합니다.
 
 ![Android 번역 설정](docs/updates/0.0.4/android-settings.png)
 
-앱에 포함된 화면을 Chromium에서 예시 대사와 모의 API 응답으로 캡처했습니다. 실제 모델 목록은 계정과 지역에 따라 달라집니다.
+앱에 포함된 화면을 Chromium에서 예시 원문과 모의 API 응답으로 캡처했습니다. 실제 모델 목록은 계정과 지역에 따라 달라집니다.
 
 ## v0.0.3
 
@@ -324,3 +414,5 @@ Android에서는 원문을 위에, 번역을 아래에 표시합니다. 기기�
 ### Android 설치 전 확인
 
 v0.0.1과 v0.0.2의 APK 서명이 다릅니다. 기존 버전을 삭제하면 저장된 키와 앱에 복사한 모델도 삭제됩니다. 재설치 전에 원본 모델 파일과 API 키를 다시 사용할 수 있는지 확인하세요.
+
+</details>

@@ -1,6 +1,6 @@
 [package]
-name = "lumi-translator"
-version = "0.0.8"
+name = "lumitrans"
+version = "1.0.0"
 edition = "2021"
 
 [lib]

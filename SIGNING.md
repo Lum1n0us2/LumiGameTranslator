@@ -36,7 +36,7 @@ gh secret list --repo "$repo"
 
 두 Secret이 모두 없으면 서명 작업이 임시 초안 릴리스에 정렬된 APK를 올리고 약 18분간 기다립니다. 하나만 등록됐거나 인증서가 다르면 배포가 중단됩니다.
 
-1. GitHub Actions의 **Lumi prerelease**에서 실행 중인 커밋을 검토한 뒤 같은 커밋을 로컬에 체크아웃합니다. GitHub CLI에 저장소 쓰기 권한이 있어야 합니다.
+1. GitHub Actions의 **LumiTrans release**에서 실행 중인 커밋을 검토한 뒤 같은 커밋을 로컬에 체크아웃합니다. GitHub CLI에 저장소 쓰기 권한이 있어야 합니다.
 2. Linux에 `zstd`를 설치하고 `LUMI_SIGNING_DIR`을 두 파일이 있는 비공개 폴더의 절대 경로로 지정합니다. Android SDK의 `ANDROID_HOME` 또는 Build Tools 폴더의 `ANDROID_BUILD_TOOLS`도 지정하세요.
 3. **sign** 작업 로그에 나온 초안 번호와 **android** 작업이 기록한 `unsigned.apk`의 SHA-256을 확인하고 저장소 루트에서 `scripts/sign-draft.sh 초안번호 SHA256값`을 실행합니다. 스크립트는 커밋과 해시를 확인한 뒤 로컬에서 서명합니다. 초안 본문에는 서명된 APK의 SHA-256과 서명 전후 APK의 차이만 기록합니다.
 4. Actions가 APK를 복원하고 로컬에서 서명한 APK의 해시와 대조합니다. 초안을 정리하고 인증서, 서명 전후 APK 내부 파일, Android 15 화면 캡처를 검사합니다. 검사를 통과하면 Windows ZIP과 서명한 APK, 파일 해시를 게시합니다.

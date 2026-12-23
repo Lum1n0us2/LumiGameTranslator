@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: Lumi prerelease run number (database ID)
+        description: LumiTrans release run number (database ID)
         required: true
         type: string
 permissions:

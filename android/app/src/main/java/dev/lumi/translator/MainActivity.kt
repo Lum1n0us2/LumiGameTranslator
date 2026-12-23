@@ -165,7 +165,7 @@ class MainActivity : Activity() {
                             else send(id, JSONObject(response))
                         }
                         "copy" -> {
-                            val clip = ClipData.newPlainText("Lumi", msg.getString("data"))
+                            val clip = ClipData.newPlainText("LumiTrans", msg.getString("data"))
                             getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                             send(id, JSONObject())
                         }

@@ -62,11 +62,22 @@ fn protect(bytes: &mut [u8], encrypt: bool) -> Result<Vec<u8>> {
     }
 }
 
-fn settings_path() -> Result<PathBuf> {
-    let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(KEY_ERROR)?)
-        .join("LumiGameTranslator");
+fn data_dir(root: &std::path::Path) -> Result<PathBuf> {
+    let dir = root.join("LumiTrans");
+    // Reuse an existing profile without moving keys, GGUFs or partial downloads.
+    if !dir.try_exists().map_err(|_| KEY_ERROR)? {
+        let legacy = root.join("LumiGameTranslator");
+        if legacy.try_exists().map_err(|_| KEY_ERROR)? && legacy.is_dir() {
+            return Ok(legacy);
+        }
+    }
     fs::create_dir_all(&dir).map_err(|_| KEY_ERROR)?;
-    Ok(dir.join("settings.dat"))
+    Ok(dir)
+}
+
+fn settings_path() -> Result<PathBuf> {
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(KEY_ERROR)?);
+    Ok(data_dir(&root)?.join("settings.dat"))
 }
 
 fn read_settings(file: &std::path::Path) -> Result<Value> {
@@ -176,7 +187,7 @@ pub fn run() {
         Icon::from_resource(1, Some(PhysicalSize::new(px, px))).ok()
     };
     let window = WindowBuilder::new()
-        .with_title("Lumi Game Translator")
+        .with_title("LumiTrans")
         .with_window_icon(icon(16.))
         .with_taskbar_icon(icon(32.))
         .with_inner_size(LogicalSize::new(1040., 680.))
@@ -221,6 +232,30 @@ pub fn run() {
             _ => (),
         }
     });
+}
+
+#[test]
+fn new_install_and_upgrade_keep_distinct_data_paths() {
+    let root = std::env::temp_dir().join(format!("lumitrans-profile-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let legacy = root.join("LumiGameTranslator");
+    let current = root.join("LumiTrans");
+    fs::create_dir_all(legacy.join("models")).unwrap();
+    let settings = legacy.join("settings.dat");
+    save_settings(&settings, &json!({"openai":"test","instructions":"존댓말"})).unwrap();
+    let found = data_dir(&root).unwrap();
+    assert_eq!(found, legacy);
+    assert!(found.join("models").is_dir());
+    assert_eq!(
+        read_settings(&found.join("settings.dat")).unwrap()["openai"],
+        "test"
+    );
+    assert!(!current.exists());
+    fs::create_dir(&current).unwrap();
+    assert_eq!(data_dir(&root).unwrap(), current);
+    let fresh = root.join("fresh");
+    assert_eq!(data_dir(&fresh).unwrap(), fresh.join("LumiTrans"));
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]

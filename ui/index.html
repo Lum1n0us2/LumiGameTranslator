@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-lumi'; base-uri 'none'; form-action 'none'">
-<title>Lumi Game Translator</title>
+<title>LumiTrans</title>
 <style>
 :root {
   color-scheme:dark;
@@ -38,10 +38,9 @@ main{max-width:1280px;margin:auto;display:flex;flex-direction:column;padding:0 c
 header,.row,.bar,.submit,.brand,.options{display:flex;align-items:center;gap:12px}
 header,.bar,.submit,.between{justify-content:space-between}
 header{min-height:84px;border-bottom:1px solid var(--ux-line);margin-bottom:24px}
-h1{margin:0;font-size:32px;font-weight:750;line-height:1;letter-spacing:-.055em}
-.brand span{font-size:12px;letter-spacing:.12em;font-weight:600;border-left:1px solid var(--ux-line);color:var(--ux-ink-2);padding-left:14px;margin-left:2px}
+h1{margin:0;font-size:32px;font-weight:750;line-height:1.1;letter-spacing:-.045em;white-space:nowrap}
 .ghost{background:transparent;color:var(--ux-ink-2);padding:0 10px}
-.options{gap:8px}
+.options{gap:8px;white-space:nowrap;flex:none}
 .options button,#clear,#translate,.bar label,.bar h2{display:flex;align-items:center;justify-content:center;gap:8px}
 .options button[aria-haspopup]{background:transparent;border:1px solid var(--ux-line)}
 .options button:hover:enabled,.ghost:hover:enabled{background:var(--ux-surface-2)}
@@ -238,9 +237,8 @@ fieldset{min-inline-size:0}
 @media(max-width:600px){
   main{padding:0 14px 14px}
   header{min-height:66px}
-  h1{font-size:26px}
+  h1{font-size:clamp(20px,6vw,26px)}
   .brand{gap:7px}
-  .brand span{font-size:10px;max-width:76px}
   .options{gap:4px}
   .options button[aria-haspopup],.ghost{gap:5px;padding:0 8px}
   .tools{gap:4px;margin-bottom:12px;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
@@ -264,10 +262,12 @@ fieldset{min-inline-size:0}
   dialog{padding:15px}
   .actions{padding:6px 0 0}
 }
-@media(max-width:490px){.brand span{display:none}}
-@media(max-width:355px){
+@media(max-width:399px){
+  header{gap:4px}
   .options button[aria-haspopup] svg{display:none}
   .options button[aria-haspopup]{min-width:46px}
+}
+@media(max-width:355px){
   .engineRow label{width:78px;font-size:13px}
   .engineRow{padding:5px}
   .engineRow select{font-size:12px}
@@ -307,7 +307,7 @@ fieldset{min-inline-size:0}
 @media(min-width:540px) and (max-height:500px){
   :root[data-platform=android] main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(252px,1fr) auto;column-gap:14px;padding:0 12px 4px}
   :root[data-platform=android] header{gap:8px;min-height:52px;margin:0;border:none}
-  :root[data-platform=android] .brand span,:root[data-platform=android] h1{display:none}
+  :root[data-platform=android] h1{font-size:20px}
   :root[data-platform=android] .tools{margin:0;gap:4px;align-items:center}
   :root[data-platform=android] .options button[aria-haspopup]{padding:0 7px}
   :root[data-platform=android] #swapLanguages{min-height:44px}
@@ -322,6 +322,9 @@ fieldset{min-inline-size:0}
   :root[data-platform=android] .language b{left:10px;font-size:12px}
   :root[data-platform=android] .language::after{right:11px}
   :root[data-platform=android] footer{margin:0;padding:0}
+}
+@media(min-width:540px) and (max-width:699px) and (max-height:500px){
+  :root[data-platform=android] h1{display:none}
 }
 @media(min-width:540px) and (max-height:335px){
   :root[data-platform=android] main{grid-template-rows:auto minmax(244px,1fr);padding-bottom:0}
@@ -348,7 +351,7 @@ fieldset{min-inline-size:0}
       <path fill="#0066FF" d="M2 0H14V1H15V2H16V14H15V15H14V16H2V15H1V14H0V2H1V1H2Z"/>
       <path fill="#FFFFFF" d="M3 3H13V4H14V7H12V6H10V11H11V13H5V11H6V6H4V7H2V4H3Z"/>
     </svg>
-    <h1>LUMI</h1><span>GAME TRANSLATOR</span>
+    <h1>LumiTrans</h1>
   </div>
   <div class="options">
     <button class="ghost" id="theme" aria-label="밝은 테마로 전환">
@@ -369,7 +372,7 @@ fieldset{min-inline-size:0}
 <div class="workspace">
 <section class="editor" id="inputBox">
   <div class="bar"><label for="source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 10h12M3 15h18M3 20h9"/></svg>원문</label><button id="clear" class="ghost" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>지우기</button></div>
-  <textarea id="source" rows="3" placeholder="게임 대사나 설명을 입력하세요." spellcheck="false" autocapitalize="off" autocomplete="off" dir="auto"></textarea>
+  <textarea id="source" rows="3" placeholder="번역할 내용을 입력하거나 붙여넣으세요." spellcheck="false" autocapitalize="off" autocomplete="off" dir="auto"></textarea>
 </section>
 <div class="submit">
   <p id="status" role="status"></p>
@@ -389,7 +392,7 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.8</span></footer>
+<footer class="row between"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v1.0.0</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
@@ -450,7 +453,7 @@ fieldset{min-inline-size:0}
       <div class="u467-cd">
         <div class="u467-fd">
           <div class="u467-mr" aria-hidden="true"></div>
-          <textarea class="u467-ta" id="instructions" rows="7" placeholder="대사는 존댓말로 번역하고, 캐릭터 이름은 원문 그대로 두세요." aria-describedby="instructionsNote instructionCount limitError" spellcheck="false"></textarea>
+          <textarea class="u467-ta" id="instructions" rows="7" placeholder="자연스러운 존댓말로 번역하고, 제품명과 회사명은 원문 그대로 유지하세요." aria-describedby="instructionsNote instructionCount limitError" spellcheck="false"></textarea>
         </div>
         <div class="u467-bt">
           <span id="instructionCount"></span>
@@ -503,7 +506,7 @@ window.receive = (id, value) => {
 function request(op, data) {
   return new Promise((resolve, reject) => {
     const id = ++sequence;
-    if (!window.ipc) return reject(new Error('Lumi 앱에서 실행하세요.'));
+    if (!window.ipc) return reject(new Error('LumiTrans에서 실행하세요.'));
     pending.set(id, {resolve, reject});
     window.ipc.postMessage(JSON.stringify({id, op, data}));
   });

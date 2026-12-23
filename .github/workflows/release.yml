@@ -1,9 +1,9 @@
-name: Lumi prerelease
+name: LumiTrans release
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish a prerelease for the package version after both builds pass"
+        description: "Publish a stable release for the package version after all checks pass"
         type: boolean
         default: false
   push:
@@ -30,7 +30,7 @@ jobs:
           grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
           grep -Fq ">v$version<" ui/index.html
           grep -Fqx "## v$version" UPDATE.md
-          for file in icon windows android android-landscape settings android-settings windows-{light,limit,models,gemini,gemma,instructions,downloads,progress} android-{light,limit,models,gemini,gemma,instructions,downloads,progress}; do
+          for file in icon windows android android-landscape settings android-settings windows-{empty,light,limit,models,gemini,gemma,instructions,downloads,progress} android-{empty,light,limit,models,gemini,gemma,instructions,downloads,progress}; do
             image="docs/updates/$version/$file.png"
             test -s "$image"
             grep -Fq "$image" UPDATE.md
@@ -66,7 +66,7 @@ jobs:
         run: |
           cargo test --locked --release --lib --bins
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo build --locked --release --bin lumi-translator
+          cargo build --locked --release --bin lumitrans
       - name: Compile llama.cpp
         shell: pwsh
         run: |
@@ -77,18 +77,23 @@ jobs:
         shell: pwsh
         run: |
           mkdir dist
-          Copy-Item target/release/lumi-translator.exe dist/LumiGameTranslator.exe
+          Copy-Item target/release/lumitrans.exe dist/LumiTrans.exe
           Copy-Item build/Release/lumi_inference.dll dist/
           Copy-Item -Recurse notices dist/
           Copy-Item README.md dist/
-          Copy-Item UPDATE.md dist/
+          $notes = (Get-Content UPDATE.md -Raw) -split '<!-- archive -->', 2
+          if ($notes.Count -ne 2) { throw 'Missing UPDATE.md archive marker' }
+          Set-Content -Path dist/UPDATE.md -Value $notes[0] -NoNewline -Encoding utf8
           Copy-Item SIGNING.md dist/
-          Copy-Item -Recurse docs dist/
-          Compress-Archive -Path dist/* -DestinationPath Lumi-${{ needs.update.outputs.version }}-windows-x64.zip
+          New-Item -ItemType Directory -Path dist/docs/updates -Force | Out-Null
+          Copy-Item -Recurse "docs/updates/${{ needs.update.outputs.version }}" dist/docs/updates/
+          $info = (Get-Item dist/LumiTrans.exe).VersionInfo
+          if ($info.ProductName -cne 'LumiTrans' -or $info.OriginalFilename -cne 'LumiTrans.exe') { throw 'Wrong product metadata' }
+          Compress-Archive -Path dist/* -DestinationPath LumiTrans-${{ needs.update.outputs.version }}-windows-x64.zip
       - uses: actions/upload-artifact@v6
         with:
           name: windows
-          path: Lumi-${{ needs.update.outputs.version }}-windows-x64.zip
+          path: LumiTrans-${{ needs.update.outputs.version }}-windows-x64.zip
           if-no-files-found: error
 
   android:
@@ -121,6 +126,8 @@ jobs:
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          "$tools/aapt2" dump badging unsigned.apk > badging.txt
+          grep -Fxq "application-label:'LumiTrans'" badging.txt
           echo "::notice::$(sha256sum unsigned.apk)"
           for lib in liblumi.so liblumi_inference.so; do
             unzip -p unsigned.apk "lib/arm64-v8a/$lib" > "$lib"
@@ -179,11 +186,11 @@ jobs:
               for name in before.namelist():
                   assert before.read(name) == after.read(name), name
           PY
-          mv signed.apk Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
+          mv signed.apk LumiTrans-${{ needs.update.outputs.version }}-android-arm64.apk
       - uses: actions/upload-artifact@v6
         with:
           name: android
-          path: Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
+          path: LumiTrans-${{ needs.update.outputs.version }}-android-arm64.apk
           if-no-files-found: error
 
   capture:
@@ -201,8 +208,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.0.7 -p 'Lumi-0.0.7-android-arm64.apk' -D baseline
-          echo '12ff0803693514690a76b34d91449a16ab3b8b0d24ba32ee344e3912347a0c89  baseline/Lumi-0.0.7-android-arm64.apk' | sha256sum -c -
+          gh release download v0.0.8 -p 'Lumi-0.0.8-android-arm64.apk' -D baseline
+          echo '12521d92b93fb6ee8547cc37f78dc67ab5f0f107dba55da1d005f8da27045383  baseline/Lumi-0.0.8-android-arm64.apk' | sha256sum -c -
           sudo chown "$USER" /dev/kvm
           python3 -m pip install --quiet Pillow
       - name: Verify signed APK screenshots on Android 15
@@ -234,22 +241,23 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: android
-      - name: Publish prerelease
+      - name: Publish stable release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.update.outputs.version }}
         run: |
-          sha256sum Lumi-*.zip Lumi-*.apk > SHA256SUMS.txt
+          sha256sum LumiTrans-*.zip LumiTrans-*.apk > SHA256SUMS.txt
           cat > notes.md <<EOF
           [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
 
-          Windows와 Android에 파란색 픽셀 T 아이콘과 새로운 밝은 테마, 어두운 테마를 적용했습니다. 화면 위쪽 해와 달 버튼으로 테마를 바꿀 수 있습니다.
+          **LumiTrans $VERSION**은 Windows와 Android에서 이메일, 문서, 안내문 등을 번역하는 앱입니다. 중국어, 일본어, 영어, 한국어 중에서 원문 언어와 번역 언어를 고를 수 있습니다.
 
-          **번역 지침**은 최대 4,000자까지 저장합니다. 초과한 부분은 빨간색으로 표시됩니다. **원문**의 글자 수 제한과 카운터를 없앴습니다. 선택한 모델의 토큰 한도는 그대로 적용됩니다. 긴 원문을 클라우드로 번역하면 비용이 늘 수 있습니다.
+          GPT, Gemini, Gemma는 각 서비스의 API 키로 사용합니다. 기기에서 번역하려면 앱에서 Hy-MT3 1.8B 모델을 한 번 다운로드하세요.
 
-          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4~v0.0.7 위에 설치하세요. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침을 따로 보관하세요.
+          - Windows 10/11 x64에서는 ZIP 전체를 풀고 LumiTrans.exe를 실행하세요. 기존 설정과 로컬 모델은 그대로 사용할 수 있습니다.
+          - Android 9 이상 ARM64에서는 v0.0.4부터 v0.0.8까지 기존 앱 위에 설치할 수 있습니다. v0.0.3 이하에서는 API 키와 지침을 따로 보관한 뒤 기존 앱을 삭제하고 설치하세요.
           EOF
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "Lumi Game Translator $VERSION" \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "LumiTrans $VERSION" \
             --notes-file notes.md \
-            Lumi-*.zip Lumi-*.apk SHA256SUMS.txt
+            LumiTrans-*.zip LumiTrans-*.apk SHA256SUMS.txt

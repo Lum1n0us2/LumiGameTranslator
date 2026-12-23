@@ -484,7 +484,7 @@ mod tests {
             assert!(plain.contains("from English into Korean."));
             r.instructions = "  \n".into();
             assert_eq!(plain, prompt(&r).unwrap());
-            r.instructions = "존댓말로 번역하세요.\n아이템 이름은 유지하세요.".into();
+            r.instructions = "존댓말로 번역하세요.\n제품 이름은 유지하세요.".into();
             let formatted = prompt(&r).unwrap();
             assert!(
                 formatted.ends_with(&format!("{}\n\n[Source text]\n{}", r.instructions, r.text))

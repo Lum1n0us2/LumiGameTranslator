@@ -1,13 +1,15 @@
-# Lumi Game Translator 0.0.8
+# LumiTrans 1.0.0
 
-게임 대사를 붙여 넣어 번역하는 Windows와 Android용 앱입니다. 중국어, 일본어, 영어, 한국어 중에서 원문 언어와 번역 언어를 직접 고릅니다. 게임 화면 수집, OCR, 게임 오버레이는 포함하지 않습니다.
+LumiTrans는 Windows와 Android에서 이메일, 문서, 안내문, 일상 대화를 번역하는 앱입니다. 중국어, 일본어, 영어, 한국어 중에서 원문 언어와 번역 언어를 고르세요. GPT, Gemini, Gemma를 연결하거나 Hy-MT3를 내려받아 기기에서 번역할 수 있습니다.
+
+![LumiTrans로 열차 안내문을 영어에서 한국어로 번역한 화면](docs/updates/1.0.0/windows.png)
 
 ## 설치
 
-[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.8)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
+[GitHub 정식 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v1.0.0)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
 
-- Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
-- Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. **v0.0.3 이하 사용자는 한 번 삭제 후 재설치**해야 합니다. 앱을 삭제하면 API 키, 번역 지침과 가져온 모델이 지워집니다. 먼저 키와 지침, 원본 GGUF를 따로 보관하세요. v0.0.4부터 같은 인증서로 서명한 새 버전은 기존 앱 위에 설치할 수 있습니다.
+- Windows 10/11 x64 프로그램은 `LumiTrans-1.0.0-windows-x64.zip` 전체를 풀고 `LumiTrans.exe`를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
+- Android 9 이상 ARM64 기기는 Android System WebView를 최신으로 업데이트한 뒤 `LumiTrans-1.0.0-android-arm64.apk`를 설치하세요. **v0.0.3 이하 사용자는 한 번 삭제 후 재설치**해야 합니다. 앱을 삭제하면 API 키, 번역 지침과 가져온 모델이 지워집니다. 먼저 키와 지침, 원본 GGUF를 따로 보관하세요. v0.0.4부터 같은 인증서로 서명한 새 버전은 기존 앱 위에 설치할 수 있습니다.
 
 ## 번역
 
@@ -16,7 +18,7 @@ Windows는 원문과 번역을 좌우로, Android는 세로·가로 방향 모�
 1. **설정 → API 설정**에서 GPT, Gemini 또는 Gemma를 고릅니다. 키를 입력하면 모델 목록을 자동으로 불러옵니다. 원하는 모델을 선택하고 필요하면 **추론 단계**를 조절하세요. 키 없이 번역하려면 아래의 **로컬 모델** 안내를 따르세요.
 2. **번역 지침** 탭에서 말투와 고유명사 표기 규칙을 최대 4,000자까지 저장할 수 있습니다. 한도를 넘긴 부분은 빨간색으로 표시됩니다. 초과한 글자 수만큼 줄이면 저장 버튼이 다시 켜집니다. 모든 모델에 공통으로 적용합니다. **설정 저장**을 누르면 두 탭의 변경 사항을 함께 저장합니다.
 3. 화면 위쪽의 **모델**을 누릅니다. GPT, Gemini, Gemma는 저장된 목록에서 세부 모델을 고를 수 있습니다. Hy-MT3는 설치한 형식을 고르세요. 왼쪽 원이 채워진 항목을 확인하고 **모델 적용**을 누릅니다.
-4. **원문 언어**와 **번역 언어**를 고릅니다. 두 언어 사이의 화살표를 누르면 번역 방향이 바뀝니다. 대사를 입력하고 **번역하기**를 누르세요. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
+4. **원문 언어**와 **번역 언어**를 고릅니다. 두 언어 사이의 화살표를 누르면 번역 방향이 바뀝니다. 원문을 입력하고 **번역하기**를 누르세요. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
 5. 번역 옆 복사 버튼을 누르면 클립보드에 결과가 복사됩니다.
 
 **원문에는 앱에서 정한 글자 수 제한이 없습니다.** 원문과 지침은 한 번에 전달합니다. 모델의 처리 한도를 넘으면 원문을 나누거나 지침을 줄이세요. 로컬 Hy-MT3는 지침과 내부 번역 요청 문구까지 포함해 입력 3,072토큰, 입력과 출력 합계 4,096토큰까지 처리합니다. 클라우드 모델의 토큰 한도와 요금은 서비스마다 다릅니다.
@@ -39,7 +41,7 @@ Windows는 원문과 번역을 좌우로, Android는 세로·가로 방향 모�
 
 - 지원하는 GPT 모델에는 `reasoning.effort`를 보냅니다. Gemini와 Gemma의 단계형 모델에는 `thinkingLevel`을 보냅니다.
 - Gemini 2.5에서는 슬라이더로 추론에 사용할 토큰 예산(`thinkingBudget`)을 고릅니다. 예를 들어 2K는 2,048토큰입니다.
-- 모델 목록은 API에서 받고, 조절 가능한 단계는 [앱의 모델별 지원 목록](src/reasoning.rs)을 따릅니다. 목록에 없는 모델과 GPT-4.1, Gemma 3 등에는 추가 옵션을 보내지 않습니다. 로컬 Hy-MT3에는 슬라이더가 없습니다.
+- 모델 목록은 API에서 받고, 조절 가능한 단계는 [앱의 모델별 지원 목록](https://github.com/Lum1n0us2/LumiGameTranslator/blob/v1.0.0/src/reasoning.rs)을 따릅니다. 목록에 없는 모델과 GPT-4.1, Gemma 3 등에는 추가 옵션을 보내지 않습니다. 로컬 Hy-MT3에는 슬라이더가 없습니다.
 
 ### 키와 번역 데이터
 
@@ -57,7 +59,7 @@ Windows는 원문과 번역을 좌우로, Android는 세로·가로 방향 모�
 
 - 한 번에 한 모델씩 받습니다. 설정을 닫아도 다운로드는 계속됩니다. 종료 또는 연결 중단 후에는 **이어받기**를 누르세요. 서버가 이어받기를 지원하지 않으면 처음부터 다시 받습니다.
 - **취소**는 부분 파일을 지웁니다. 설치된 모델은 **삭제** 후 **삭제 확인**을 누르면 기기에서 지워집니다. 이 동작에는 **설정 저장**이 필요하지 않습니다.
-- Windows는 `%LOCALAPPDATA%\LumiGameTranslator\models`에 저장합니다. v0.0.4의 외부 파일이 남아 있으면 계속 사용할 수 있습니다. 새로 받은 파일을 우선 사용하며 삭제해도 기존 외부 파일은 그대로 유지됩니다.
+- Windows에서 처음 설치하면 `%LOCALAPPDATA%\LumiTrans\models`에 저장합니다. 이전 버전의 데이터 폴더가 있으면 그 위치에서 저장한 키와 설정, 모델을 계속 사용합니다. v0.0.4의 외부 파일이 남아 있으면 계속 사용할 수 있습니다. 새로 받은 파일을 우선 사용하며 삭제해도 기존 외부 파일은 그대로 유지됩니다.
 - Android는 기존 앱 전용 저장 공간을 사용합니다. v0.0.4에서 가져온 모델도 인식합니다. 앱을 삭제하면 모델과 설정이 지워집니다.
 
 ## 소스 빌드
@@ -67,11 +69,11 @@ Rust stable, CMake 3.22 이상과 C++17 컴파일러가 필요합니다. 첫 빌
 Windows에서는 Visual Studio 2022 C++ 도구와 Windows SDK를 설치하고 PowerShell에서 실행하세요.
 
 ```powershell
-cargo build --locked --release --bin lumi-translator
+cargo build --locked --release --bin lumitrans
 cmake -S native -B build -A x64
 cmake --build build --config Release --target lumi_inference --parallel 4
 Copy-Item build/Release/lumi_inference.dll target/release/
-target/release/lumi-translator.exe
+target/release/lumitrans.exe
 ```
 
 Android는 Linux x64에서 JDK 17, Gradle 8.11.1, Ninja, Android SDK 35와 Build Tools 35.0.0, NDK r27d를 사용합니다. ANDROID_HOME과 ANDROID_NDK_HOME을 지정합니다.
@@ -82,11 +84,11 @@ scripts/android.sh
 gradle -p android assembleDebug
 ```
 
-서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 [고정 키 서명](SIGNING.md) 및 에뮬레이터 검사까지 통과한 뒤 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 **LumiTrans release** 워크플로는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 [고정 키 서명](SIGNING.md) 및 에뮬레이터 검사까지 통과한 뒤 정식 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
 
 화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.
 
-업데이트마다 `LUMI_SHOTS=docs/updates/0.0.8 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.
+업데이트마다 `LUMI_SHOTS=docs/updates/1.0.0 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 화면 이미지를 추가하세요. 이전 기록이 시작되는 위치로 `<!-- archive -->` 표시를 옮기세요. Windows ZIP에는 이 표시 앞의 내용과 해당 버전의 이미지만 포함됩니다. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다. Android 15 에뮬레이터에 서명된 APK를 설치하고 가로·세로 화면 캡처를 검사한 뒤 `android-screenshots` 아티팩트에 저장합니다.
 
 실제 모델 검사는 GitHub Actions의 `models` 작업에서 수행합니다. Linux에서 직접 실행하려면 아래 명령을 사용하세요. 두 모델을 순서대로 총 약 3.26 GB 내려받고 번역을 검사한 뒤 지웁니다.
 

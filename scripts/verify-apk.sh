@@ -10,4 +10,4 @@ if [[ "$actual" != "$pin" ]]; then
   exit 1
 fi
 "$tools/zipalign" -c -P 16 4 "$1"
-echo "Lumi signer SHA-256 $pin"
+echo "LumiTrans signer SHA-256 $pin"

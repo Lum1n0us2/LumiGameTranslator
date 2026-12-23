@@ -55,7 +55,7 @@ class DownloadService : Service() {
     private fun notification(text: String, percent: Int = -1): Notification =
         Notification.Builder(this, channel)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Lumi · Hy-MT3 1.8B")
+            .setContentTitle("LumiTrans · Hy-MT3 1.8B")
             .setContentText(text)
             .setOnlyAlertOnce(true)
             .setOngoing(true)

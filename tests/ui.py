@@ -8,9 +8,9 @@ source = (root / 'ui/index.html').read_text(encoding='utf-8')
 shots = os.getenv('LUMI_SHOTS')
 if shots:
     Path(shots).mkdir(parents=True, exist_ok=True)
-example = 'Meet me at the north gate before sunset.\n\nBring the Moonstone. We only have one chance.'
-translated = '해가 지기 전에 북문에서 만나요.\n\n월장석을 가져오세요. 기회는 한 번뿐이에요.'
-instructions = '대사는 자연스러운 존댓말로 번역하세요.\nMoonstone은 ‘월장석’으로 통일하세요.'
+example = 'Your train leaves at 9:30 tomorrow morning.\n\nPlease arrive at the station 15 minutes early.'
+translated = '열차는 내일 오전 9시 30분에 출발합니다.\n\n출발 15분 전까지 역에 도착해 주세요.'
+instructions = '자연스러운 존댓말로 번역하세요.\n시간은 오전과 오후를 구분해 표기하세요.'
 
 
 def capture(page, name):
@@ -105,6 +105,13 @@ def test_page(browser, platform, width, height):
 
     def layout():
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.evaluate("""() => {
+            const brand = document.querySelector('.brand').getBoundingClientRect();
+            const actions = document.querySelector('.options').getBoundingClientRect();
+            return brand.right <= actions.left && actions.right <= innerWidth &&
+                [...document.querySelectorAll('.options button')].every(button =>
+                    button.scrollWidth <= button.clientWidth && button.offsetHeight <= 44);
+        }""")
         left = page.locator('#inputBox').bounding_box()
         right = page.locator('#outputBox').bounding_box()
         if platform == 'windows':
@@ -130,6 +137,11 @@ def test_page(browser, platform, width, height):
         return page.input_value('#sourceLanguage'),page.input_value('#target')
 
     layout()
+    assert page.title() == 'LumiTrans' and page.inner_text('h1') == 'LumiTrans'
+    assert page.is_visible('h1')
+    assert page.get_attribute('#source','placeholder')=='번역할 내용을 입력하거나 붙여넣으세요.'
+    if width in (1040,375):
+        capture(page,platform+'-empty')
     for field in ['#sourceLanguage','#target']:
         assert page.locator(field+' option').all_text_contents()==['중국어','일본어','영어','한국어']
     assert direction()==('Chinese','Korean')
@@ -346,16 +358,16 @@ def test_page(browser, platform, width, height):
     page.click('#instructionHint')
     if shots and width in (1040,375):
         guide = '\n'.join([
-            '지역과 아이템 이름은 아래 표기를 사용하세요.',
-            'North Gate → 북문', 'Moonstone → 월장석', 'Starfall Pass → 별똥별 고개',
-            'Silver Lake → 은빛 호수', 'Harbor Inn → 항구 여관', 'Frost Key → 서리 열쇠',
-            '', '인물별 말투', '기사단장은 부하에게 짧게 명령합니다.',
-            '상인은 손님에게 존댓말을 씁니다.', '파티원끼리는 자연스러운 반말을 씁니다.',
-            '', '표기 규칙', '줄바꿈과 대사의 순서를 유지하세요.', '숫자와 단위는 원문을 따르세요.',
-            '대괄호 안의 변수는 그대로 두세요.', '장소 이름에는 따옴표를 쓰지 마세요.',
+            '교통 안내문에 다음 용어를 사용하세요.',
+            'Departure → 출발', 'Arrival → 도착', 'Transfer → 환승',
+            'Platform → 승강장', 'Ticket office → 매표소', 'Exit → 출구',
+            '', '문체', '안내문은 정중한 존댓말로 번역하세요.',
+            '문의 메일에는 첫인사와 끝인사를 유지하세요.', '제목은 짧은 명사형으로 쓰세요.',
+            '', '표기 규칙', '문단과 목록의 순서를 유지하세요.', '숫자와 단위는 원문을 따르세요.',
+            '대괄호 안의 변수는 그대로 두세요.', '역 이름은 공식 표기를 사용하세요.',
         ])
-        note = '인물 이름은 원문 표기를 유지하세요.'
-        page.fill('#instructions', ('어조와 문맥을 유지하세요.\n'*280)[:3998-len(guide)]+'\n'+guide+'\n'+note)
+        note = '예약 번호는 원문 그대로 유지하세요.'
+        page.fill('#instructions', ('어조와 문맥을 유지하세요.\n'*280)[:3998-len(guide)]+'\n'+guide+'\n'+note,timeout=20000)
         page.eval_on_selector('#instructions','el=>el.scrollTop=el.scrollHeight')
         page.evaluate('''async () => {
             await Promise.allSettled(document.getAnimations().map(a=>a.finished));
@@ -364,7 +376,7 @@ def test_page(browser, platform, width, height):
         assert page.evaluate("document.querySelector('.u467-mr').scrollTop===document.querySelector('#instructions').scrollTop")
         assert page.inner_text('.u467-mr mark')==note
         capture(page,platform+'-limit')
-    page.fill('#instructions', full + '<extra>')
+    page.fill('#instructions', full + '<extra>',timeout=20000)
     assert page.is_disabled('#saveSettings')
     assert page.get_attribute('#instructions','aria-invalid')=='true'
     assert page.inner_text('.u467-mr mark')=='<extra>'
@@ -372,7 +384,7 @@ def test_page(browser, platform, width, height):
     page.click('#apiTab')
     assert page.is_disabled('#saveSettings') and page.is_visible('#limitError')
     page.click('#instructionsTab')
-    page.fill('#instructions',full)
+    page.fill('#instructions',full,timeout=20000)
     assert page.inner_text('#instructionCount')=='4,000 / 4,000'
     assert page.is_enabled('#saveSettings')
     page.click('#saveSettings')
@@ -439,7 +451,7 @@ def test_page(browser, platform, width, height):
         assert page.evaluate('document.querySelector("#output").scrollHeight > document.querySelector("#output").clientHeight')
         page.evaluate("document.querySelector('#output').textContent='복사할 번역'")
         if width == 375:
-            for w,h in [(320,520),(360,640),(412,840),(600,900),(720,320),(640,300),(1280,720)]:
+            for w,h in [(320,520),(360,640),(399,800),(400,800),(412,840),(600,900),(720,320),(640,300),(1280,720)]:
                 page.set_viewport_size({'width':w, 'height':h})
                 layout()
             page.set_viewport_size({'width':width,'height':height})

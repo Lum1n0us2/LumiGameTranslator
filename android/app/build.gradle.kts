@@ -10,8 +10,8 @@ android {
         applicationId = "dev.lumi.translator"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.0.8"
+        versionCode = 9
+        versionName = "1.0.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets["main"].assets.srcDirs("../../ui", "../../notices")
