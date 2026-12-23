@@ -120,6 +120,7 @@ fn verify_document(format: &str, path: &str) {
                     "::notice::{format} document cancel={cancel}, status {s}, result {output:?}"
                 );
                 assert_eq!(s["cancelled"], cancel);
+                assert!(!output.contains('[') && !output.contains("Use polite Korean"));
                 assert!(output.chars().any(|c| ('가'..='힣').contains(&c)));
                 if cancel {
                     // A model can insert line breaks inside its answer. The

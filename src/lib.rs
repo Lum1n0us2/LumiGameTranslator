@@ -75,6 +75,11 @@ fn prefix(r: &Request) -> Result<String> {
             "{task}将以下文本翻译为中文，注意只需要输出翻译后的结果，不要额外解释：\n\n"
         ));
     }
+    // Hy-MT3 treats everything after the task's blank line as source text.
+    // Keep user requirements before the task, as in its terminology template.
+    if r.engine == Engine::Local && !instructions.is_empty() {
+        return Ok(format!("Translation requirements:\n{instructions}\n\nTranslate the following text from {} into {}. Note that you must ONLY output the translated result without any additional explanation:\n\n", r.source_language, r.target));
+    }
     let mut task = format!("Translate the following text from {} into {}. Note that you should only output the translated result without any additional explanation.", r.source_language, r.target);
     if !instructions.is_empty() {
         task.push_str("\n\n[Translation instructions]\n");
@@ -453,10 +458,16 @@ mod tests {
             assert_eq!(plain, prompt(&r).unwrap());
             r.instructions = "존댓말로 번역하세요.\n제품 이름은 유지하세요.".into();
             let formatted = prompt(&r).unwrap();
-            assert!(
-                formatted.ends_with(&format!("{}\n\n[Source text]\n{}", r.instructions, r.text))
-            );
-            if r.engine != Engine::Local {
+            if r.engine == Engine::Local {
+                assert!(formatted.starts_with(&format!(
+                    "Translation requirements:\n{}\n\nTranslate",
+                    r.instructions
+                )));
+                assert!(formatted.ends_with(&format!("explanation:\n\n{}", r.text)));
+                assert!(!formatted.contains("[Source text]"));
+            } else {
+                assert!(formatted
+                    .ends_with(&format!("{}\n\n[Source text]\n{}", r.instructions, r.text)));
                 let body = api_call(&r, &formatted).unwrap().body;
                 let content = if r.engine == Engine::Gpt {
                     &body["input"]
