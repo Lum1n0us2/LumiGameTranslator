@@ -116,10 +116,17 @@ fn verify_document(format: &str, path: &str) {
             assert!((previous..=100).contains(&percent));
             previous = percent;
             if s["finished"] == true {
+                println!(
+                    "::notice::{format} document cancel={cancel}, status {s}, result {output:?}"
+                );
                 assert_eq!(s["cancelled"], cancel);
                 assert!(output.chars().any(|c| ('가'..='힣').contains(&c)));
                 if cancel {
-                    assert!(s["total"].as_u64().unwrap() > 3 && !output.contains('\n'));
+                    // A model can insert line breaks inside its answer. The
+                    // committed range count tells us exactly where it stopped.
+                    assert!(s["total"].as_u64().unwrap() > 3);
+                    assert_eq!(s["done"], 1);
+                    assert!(percent < 100 && stopping);
                     println!(
                         "::notice::{format} long source split into {} parts, stopped after {}.",
                         s["total"], s["done"]

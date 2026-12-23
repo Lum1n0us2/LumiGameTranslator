@@ -52,7 +52,12 @@ jobs:
       - name: Download both official GGUFs, verify SHA-256 and translate offline
         env:
           LUMI_TEST_LIBRARY: build/linux/liblumi_inference.so
-        run: cargo test --locked --release --test huggingface -- --ignored --nocapture
+        shell: bash
+        run: |
+          cargo test --locked --release --test huggingface -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/models.log" || {
+            grep -A4 -E 'panicked at|^error:|^  process didn' "$RUNNER_TEMP/models.log" | tail -12 | while read -r line; do echo "::error::${line:0:400}"; done
+            exit 1
+          }
 
   windows:
     needs: update
