@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from PIL import Image
-from pywinauto import Desktop
+from pywinauto import Desktop, uia_defines
 import win32gui
 import win32ui
 
@@ -38,6 +38,30 @@ def capture(hwnd, filename):
         win32gui.ReleaseDC(hwnd, dc)
 
 
+def open_settings(window):
+    settings = window.child_window(title='설정', control_type='Button')
+    settings.wait('visible enabled', timeout=12)
+    button = settings.wrapper_object()
+    field = window.child_window(auto_id='openai', control_type='Edit')
+    # Some WebView2 versions expose aria-haspopup as ExpandCollapse or only
+    # provide the MSAA default action. Do not depend on UIA Invoke support.
+    def default_action():
+        element = button.element_info.element
+        uia_defines.get_elem_interface(element, 'LegacyIAccessible').DoDefaultAction()
+
+    for action in (default_action, button.expand, button.click_input):
+        try:
+            action()
+        except Exception as error:
+            print(f'::notice::Action unavailable: {type(error).__name__}')
+            continue
+        if field.exists(timeout=4):
+            field.wait('visible', timeout=5)
+            return
+    ids = [item.element_info.automation_id for item in window.descendants()]
+    raise RuntimeError(f'Settings did not open. Visible control IDs: {ids[:48]}')
+
+
 def inspect_window(pid, version, shots):
     window = Desktop(backend='uia').window(process=pid, title='LumiTrans', control_type='Window')
     window.wait('visible', timeout=25)
@@ -55,11 +79,7 @@ def inspect_window(pid, version, shots):
     print('::notice::Controls ' + str([(c.element_info.control_type, c.element_info.automation_id, c.window_text()[:20]) for c in controls[:18]])[:700])
     if blue <= 80 or panels < image.width * image.height * .12:
         raise RuntimeError('Windows did not paint the main screen')
-    # Chromium exposes accessible names even on runtimes that omit HTML IDs.
-    settings = window.child_window(title='설정', control_type='Button')
-    settings.wait('visible enabled', timeout=12)
-    settings.invoke()
-    window.child_window(title='OpenAI API 키', control_type='Edit').wait('visible', timeout=10)
+    open_settings(window)
     time.sleep(1)
     dialog = capture(hwnd, shots / 'settings.png')
     if dialog.tobytes() == image.tobytes():
@@ -92,6 +112,7 @@ if __name__ == '__main__':
         check(Path(sys.argv[1]), sys.argv[2])
     except Exception as error:
         import traceback
-        line = traceback.extract_tb(error.__traceback__)[1].lineno
+        line = [f.lineno for f in traceback.extract_tb(error.__traceback__)
+                if f.filename.endswith('windows_startup.py')][-1]
         print(f'::error::{type(error).__name__} near line {line} {str(error)[:260]}')
         raise
