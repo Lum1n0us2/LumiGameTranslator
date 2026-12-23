@@ -35,7 +35,7 @@ extern "C" EXPORT int lumi_translate(const char *path, int bits, const char *pro
         llama_chat_message message{"user", prompt};
         const char *tmpl = llama_model_chat_template(model.get(), nullptr);
         std::vector<char> chat(std::strlen(prompt) + 4096);
-        int size = llama_chat_apply_template(tmpl, &message, 1, true, chat.data(), chat.size());
+        int size = llama_chat_apply_template(tmpl ? tmpl : "hunyuan-dense", &message, 1, true, chat.data(), chat.size());
         if (size <= 0 || size >= static_cast<int>(chat.size())) {
             size = llama_chat_apply_template("hunyuan-dense", &message, 1, true, chat.data(), chat.size());
         }

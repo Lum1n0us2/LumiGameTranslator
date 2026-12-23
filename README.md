@@ -51,4 +51,6 @@ scripts/android.sh
 gradle -p android assembleDebug
 ```
 
-서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증하고, v0.0.1 태그 실행 시 두 빌드가 모두 성공하면 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 v0.0.1 태그를 푸시하면 두 빌드가 모두 성공한 뒤에 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+
+화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.

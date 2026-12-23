@@ -158,6 +158,14 @@ fn cloud(r: &Request, input: &str) -> Result<String> {
 }
 
 fn local(r: &Request, input: &str) -> Result<String> {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if !(is_x86_feature_detected!("avx2")
+        && is_x86_feature_detected!("fma")
+        && is_x86_feature_detected!("f16c")
+        && is_x86_feature_detected!("bmi2"))
+    {
+        return Err("이 CPU는 로컬 모델을 지원하지 않습니다. 클라우드 모델을 선택하세요.");
+    }
     let bits = match r.model.as_str() {
         "Q4_K_M" => 4,
         "Q8_0" => 8,

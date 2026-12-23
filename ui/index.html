@@ -52,7 +52,7 @@ select{font-size:16px}
 .bar{min-height:52px;margin-bottom:6px;border-bottom:1px solid var(--ux-line);padding-bottom:4px}
 .bar label,.bar h2{margin:0;font-size:15px;font-weight:700;color:var(--ux-ink)}
 .index{margin-right:12px;color:var(--ux-accent);font:600 14px var(--mono)}
-textarea,.u008-code{width:100%;font:19px/1.65 inherit;font-size:19px;line-height:1.65;flex:1;min-height:92px;resize:none;padding:5px 0;margin:0;border:0;background:none;caret-color:var(--ux-accent);overflow-wrap:anywhere;white-space:pre-wrap}
+textarea,.u008-code{width:100%;font-size:19px;line-height:1.65;flex:1;min-height:92px;resize:none;padding:5px 0;margin:0;border:0;background:none;caret-color:var(--ux-accent);overflow-wrap:anywhere;white-space:pre-wrap}
 .ux textarea:focus-visible{outline:none}
 textarea::placeholder,.muted,.u008-code:empty::before{color:var(--ux-muted);opacity:1}
 .u008-code:empty::before{content:"번역 결과가 여기에 표시됩니다."}
@@ -221,7 +221,7 @@ let config = {
   openai:'', google:'', gpt:'gpt-4.1-mini', gemini:'gemini-2.5-flash', gemma:'gemma-3-27b-it',
   Q4_K_M:'', Q8_0:'', engine:'gpt', target:'Korean', theme:'dark'
 };
-let busy = true, editing = false, draft, timer;
+let busy = true, editing = false, draft, timer, canPersist = false;
 function status(message, error=false, id='status') {
   $(id).textContent = message;
   $(id).classList.toggle('error', error);
@@ -264,6 +264,7 @@ $('clear').onclick = () => {
   $('source').focus();
 };
 async function persist() {
+  if (!canPersist) return;
   try { await request('save', config); }
   catch (e) { status(e.message, true); }
 }
@@ -321,6 +322,7 @@ $('prefs').onsubmit = async e => {
   editingState(true);
   try {
     await request('save',draft);
+    canPersist = true;
     config = draft;
     $('settings').close();
     resetResult();
@@ -378,6 +380,7 @@ $('copy').onclick = async () => {
 controls();
 request('load').then(saved => {
   Object.assign(config,saved);
+  canPersist = true;
   busy = false;
   display();
 }).catch(e => {
