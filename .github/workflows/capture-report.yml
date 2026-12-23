@@ -1,0 +1,41 @@
+name: Android capture diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Lumi prerelease run number (database ID)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-screenshots
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Summarize emulator colors and visible regions
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for name in Path('.').glob('*.png'):
+              frame = Image.open(name).convert('RGB')
+              w, h = frame.size
+              def summarize(region):
+                  colors = sorted(region.getcolors(w*h), reverse=True)
+                  print(f"::notice::{name} common colors {colors[:10]}")
+                  lime = [(n,rgb) for n,rgb in colors if rgb[1]>130 and rgb[1]-rgb[0]>15 and rgb[0]-rgb[2]>45]
+                  print(f"::notice::{name} lime {sum(n for n,rgb in lime)} {lime[:4]}")
+              summarize(frame.crop((0,0,w,h//2)))
+              summarize(frame.crop((0,h//2,w,h)))
+              # Show the positions of dark, light and overlay regions without OCR.
+              thumb=frame.convert('L').resize((40,30))
+              rows=[''.join(' .-:+xw#@'[min(8,thumb.getpixel((x,y))//12)] for x in range(40)) for y in range(30)]
+              print("::notice::"+'%0A'.join(rows))
+          PY
