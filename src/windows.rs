@@ -158,12 +158,16 @@ fn dispatch(msg: &Value) -> Result<Value> {
             msg["data"]["action"].as_str().unwrap_or_default(),
             msg["data"]["format"].as_str().unwrap_or_default(),
         )),
+        "localStatus" | "localStop" => Ok(lumi::local_control(
+            msg["data"].as_u64().ok_or("번역 번호를 확인하세요.")?,
+            msg["op"] == "localStop",
+        )),
         "translate" => {
             let mut data = msg["data"].clone();
             let key = match data["engine"].as_str() {
                 Some("gpt") => "openai",
                 Some("gemini" | "gemma") => "google",
-                _ => return Ok(lumi::reply(&data.to_string())),
+                _ => return Ok(lumi::begin_translation(&data.to_string())),
             };
             data["key"] = json!(read_settings(&settings_path()?)?[key]
                 .as_str()

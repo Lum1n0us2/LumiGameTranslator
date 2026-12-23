@@ -77,8 +77,73 @@ fn official_models() {
                 "{output}"
             );
         }
+        verify_document(format, &path);
         let deleted = lumi::downloads(&dir, "delete", format);
         assert_eq!(deleted["items"][format]["phase"], "missing");
     }
     fs::remove_dir_all(dir).unwrap();
+}
+
+fn verify_document(format: &str, path: &str) {
+    // The second line alone is far above the original context limit. Stop
+    // during it, then start a fresh job to check session cleanup and assembly.
+    let long = format!(
+        "Open the door.\n\n{}",
+        "Please open the door. ".repeat(1700)
+    );
+    for (cancel, text) in [
+        (true, long.as_str()),
+        (false, "Open the door.\n\nClose the window."),
+    ] {
+        let start = lumi::begin_translation(
+            &json!({
+                "engine":"local","model":format,"path":path,"sourceLanguage":"English",
+                "target":"Korean","text":text,"instructions":"Use polite Korean."
+            })
+            .to_string(),
+        );
+        let id = start["job"].as_u64().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(120);
+        let mut output = String::new();
+        let mut previous = 0;
+        let mut stopping = false;
+        loop {
+            assert!(Instant::now() < deadline);
+            let s = lumi::local_control(id, false);
+            assert!(s["failure"].is_null() && s["error"].is_null(), "{s}");
+            output.push_str(s["delta"].as_str().unwrap());
+            let percent = s["percent"].as_u64().unwrap();
+            assert!((previous..=100).contains(&percent));
+            previous = percent;
+            if s["finished"] == true {
+                assert_eq!(s["cancelled"], cancel);
+                assert!(output.chars().any(|c| ('가'..='힣').contains(&c)));
+                if cancel {
+                    assert!(s["total"].as_u64().unwrap() > 3 && !output.contains('\n'));
+                    println!(
+                        "::notice::{format} long source split into {} parts, stopped after {}.",
+                        s["total"], s["done"]
+                    );
+                } else {
+                    assert_eq!(percent, 100);
+                    assert_eq!(s["done"], 2);
+                    assert_eq!(
+                        output
+                            .split("\n\n")
+                            .filter(|line| !line.trim().is_empty())
+                            .count(),
+                        2
+                    );
+                    println!("::notice::{format} restart and two-paragraph translation passed.");
+                }
+                break;
+            }
+            if cancel && !stopping && s["done"] == 1 {
+                let ack = lumi::local_control(id, true);
+                assert!(ack["error"].is_null());
+                stopping = true;
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+    }
 }

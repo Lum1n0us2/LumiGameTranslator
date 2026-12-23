@@ -59,6 +59,27 @@ def test_page(browser, platform, width, height):
             })[data]||[]};
           } else if (op === 'translate') {
             response = {text:window.testText || '문을 여세요. <b>test</b>'};
+            if (data.engine==='local') {
+              window.job = {id, checks:0, text:response.text};
+              if (window.delayStart) {
+                window.startNow = ()=>receive(id,{job:id});
+                return;
+              }
+              response={job:id};
+            }
+          } else if (op === 'localStop') {
+            if (job.id!==data) throw new Error('wrong stop id');
+            job.cancelled=true;
+          } else if (op === 'localStatus') {
+            if (job.id!==data) throw new Error('wrong status id');
+            job.checks++;
+            if (job.cancelled) response={finished:true,cancelled:true,done:job.checks>1?2:0};
+            else if (window.guideError) response={finished:true,failure:'번역 지침을 줄이세요.'};
+            else if (window.holdTranslation) response={done:2,total:5,percent:42,
+              delta:job.checks===1 ? window.partial : ''};
+            else if (window.multi && job.checks===1) response={done:1,total:2,percent:31,delta:'첫 부분'};
+            else if (window.multi) response={done:3,total:3,finished:true,delta:'\\n\\n둘째 부분 <b>세 번째</b>'};
+            else response={done:1,total:1,finished:true,delta:job.text};
           } else if (op === 'downloads') {
             const state = JSON.parse(localStorage.getItem('transfers') || 'null') ||
               {active:null,items:{
@@ -423,6 +444,59 @@ def test_page(browser, platform, width, height):
             assert data['engine'] == model and data['model'] == choices[model]
         assert page.inner_text('#output') == '문을 여세요. <b>test</b>'
         assert not page.query_selector('#output b')
+    # Stop while loading, before the host returns the local job ID.
+    page.evaluate("window.delayStart=true")
+    page.click('#translate')
+    page.wait_for_function('!!window.startNow')
+    page.click('#stopTranslation')
+    assert page.is_disabled('#stopTranslation')
+    page.evaluate("window.delayStart=false;window.startNow()")
+    page.wait_for_selector('#translate:enabled')
+    assert '중단' in page.inner_text('#status') and page.is_disabled('#copy')
+    message = example+'\n\nYour ticket is valid for one trip.\n\nKeep your ticket until you leave the station.\n\nHave a pleasant journey.'
+    page.fill('#source',message)
+    page.eval_on_selector('#source','el=>el.scrollTop=0')
+    page.evaluate("text=>{window.holdTranslation=true;window.partial=text}", translated)
+    page.focus('#translate')
+    page.press('#translate','Enter')
+    page.wait_for_selector('#localBar[aria-valuenow="42"]')
+    assert page.is_visible('#stopTranslation') and page.is_hidden('#translate')
+    assert page.is_disabled('#modelButton') and page.is_disabled('#clear')
+    assert page.is_disabled('#copy') and not page.is_editable('#source')
+    assert '2 / 5' in page.inner_text('#partCount')
+    assert page.inner_text('#output')==translated
+    layout()
+    if width in (1040,375,850):
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(620)
+        capture(page, 'android-landscape-translation' if width==850 else platform+'-translation')
+    page.press('#stopTranslation','Enter')
+    page.wait_for_selector('#translate:enabled')
+    assert '중단' in page.inner_text('#status') and page.is_hidden('#localProgress')
+    assert page.input_value('#source')==message and page.inner_text('#output')==translated
+    assert page.is_enabled('#copy') and page.is_editable('#source')
+    if width in (1040,375):
+        page.evaluate("document.activeElement.blur()")
+        capture(page,platform+'-stopped')
+        page.click('#theme')
+        page.click('#translate')
+        page.wait_for_selector('#localBar[aria-valuenow="42"]')
+        page.wait_for_timeout(620)
+        capture(page,platform+'-translation-light')
+        page.click('#stopTranslation')
+        page.wait_for_selector('#translate:enabled')
+        page.click('#theme')
+    page.evaluate("window.holdTranslation=false;window.guideError=true")
+    page.click('#translate')
+    page.wait_for_selector('#status.error')
+    assert '지침' in page.inner_text('#status') and page.is_hidden('#stopTranslation')
+    page.evaluate("window.guideError=false;window.multi=true")
+    page.click('#translate')
+    page.wait_for_selector('#copy:enabled')
+    assert page.inner_text('#output')=='첫 부분\n\n둘째 부분 <b>세 번째</b>'
+    assert page.is_hidden('#localProgress') and not page.query_selector('#output b')
+    page.evaluate("window.multi=false")
+    page.fill('#source', 'Open the door.')
     page.click('#swapLanguages')
     assert not page.inner_text('#output') and page.input_value('#source')=='Open the door.'
     assert direction()==('Korean','English')

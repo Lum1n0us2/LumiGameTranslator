@@ -30,7 +30,7 @@ jobs:
           grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
           grep -Fq ">v$version<" ui/index.html
           grep -Fqx "## v$version" UPDATE.md
-          for file in icon windows android android-landscape settings android-settings windows-{empty,light,limit,models,gemini,gemma,instructions,downloads,progress} android-{empty,light,limit,models,gemini,gemma,instructions,downloads,progress}; do
+          for file in icon windows android android-landscape android-landscape-translation settings android-settings windows-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress} android-{translation,translation-light,stopped,empty,light,limit,models,gemini,gemma,instructions,downloads,progress}; do
             image="docs/updates/$version/$file.png"
             test -s "$image"
             grep -Fq "$image" UPDATE.md
@@ -208,8 +208,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.0.8 -p 'Lumi-0.0.8-android-arm64.apk' -D baseline
-          echo '12521d92b93fb6ee8547cc37f78dc67ab5f0f107dba55da1d005f8da27045383  baseline/Lumi-0.0.8-android-arm64.apk' | sha256sum -c -
+          gh release download v1.0.0 -p 'LumiTrans-1.0.0-android-arm64.apk' -D baseline
+          echo '7af8e75fa5d69fc411ecc12a043e258581ce9f96428395dca6b37e938cbb970a  baseline/LumiTrans-1.0.0-android-arm64.apk' | sha256sum -c -
           sudo chown "$USER" /dev/kvm
           python3 -m pip install --quiet Pillow
       - name: Verify signed APK screenshots on Android 15
@@ -251,12 +251,12 @@ jobs:
           cat > notes.md <<EOF
           [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
 
-          **LumiTrans $VERSION**은 Windows와 Android에서 이메일, 문서, 안내문 등을 번역하는 앱입니다. 중국어, 일본어, 영어, 한국어 중에서 원문 언어와 번역 언어를 고를 수 있습니다.
+          **긴 글을 기기에서 자동으로 나눠 번역합니다.** Windows와 Android에서 Hy-MT3 1.8B Q4_K_M 또는 Q8_0을 선택한 뒤 원문 전체를 붙여넣고 번역하기를 누르세요.
 
-          GPT, Gemini, Gemma는 각 서비스의 API 키로 사용합니다. 기기에서 번역하려면 앱에서 Hy-MT3 1.8B 모델을 한 번 다운로드하세요.
-
-          - Windows 10/11 x64에서는 ZIP 전체를 풀고 LumiTrans.exe를 실행하세요. 기존 설정과 로컬 모델은 그대로 사용할 수 있습니다.
-          - Android 9 이상 ARM64에서는 v0.0.4부터 v0.0.8까지 기존 앱 위에 설치할 수 있습니다. v0.0.3 이하에서는 API 키와 지침을 따로 보관한 뒤 기존 앱을 삭제하고 설치하세요.
+          - 번역 지침을 각 구간에 적용하고 결과를 원래 순서로 합칩니다. 결과가 한도를 넘으면 해당 구간만 더 작게 나눠 다시 번역합니다.
+          - 완료된 구간 수와 진행률을 확인할 수 있습니다. **번역 중단**을 누르면 이미 번역한 부분을 복사할 수 있습니다. 다시 번역하면 처음부터 시작합니다.
+          - Windows 10/11 x64에서는 새 폴더에 ZIP 전체를 풀고 LumiTrans.exe를 실행하세요. 이전 버전 DLL과 섞지 마세요.
+          - Android 9 이상 ARM64에서는 v0.0.4 이후 버전 위에 APK를 설치하세요. 기존 API 키와 모델은 유지됩니다.
           EOF
           gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "LumiTrans $VERSION" \
             --notes-file notes.md \

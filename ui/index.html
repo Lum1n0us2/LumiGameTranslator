@@ -1,3 +1,5 @@
+<!-- Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083 -->
+<!-- Lucian UX/UI Prompt #086 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#086 -->
 <!-- Lucian UX/UI Prompt #008 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#008 -->
 <!-- Lucian UX/UI Prompt #467 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#467 -->
 <!doctype html>
@@ -105,6 +107,29 @@ textarea::placeholder,.muted,.u008-code:empty::before{color:var(--ux-muted);opac
 #translate{padding:0 22px;gap:10px}
 #translate:disabled{opacity:1;background:var(--ux-surface-3);color:var(--ux-ink-2)}
 #translate svg{width:20px;height:20px}
+.u083-trk{position:relative;height:6px;margin:6px 0 0;border-radius:3px;background:var(--ux-surface-3);overflow:hidden}
+.u083-seg{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--ux-accent);transition:opacity .4s}
+.u083-seg.a{animation:u083-a 1.6s cubic-bezier(.65,.05,.35,1) infinite}
+.u083-seg.b{animation:u083-b 1.6s cubic-bezier(.25,.6,.4,1) .55s infinite}
+@keyframes u083-a{0%{left:-35%;right:100%}60%{left:100%;right:-90%}100%{left:100%;right:-90%}}
+@keyframes u083-b{0%{left:-200%;right:100%}60%{left:107%;right:-8%}100%{left:107%;right:-8%}}
+.u083-fill{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:inherit;background:var(--ux-accent);transform-origin:0 50%;transform:scaleX(var(--p,0));opacity:0;transition:transform .5s var(--ux-ease),opacity .3s,background-color .4s}
+.u083.is-det .u083-seg{opacity:0}
+.u083.is-det .u083-fill{opacity:1}
+.u083.is-done .u083-fill{background:var(--ux-mint)}
+.u083-meta{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u086-ctl{height:48px;padding:0 14px;border:0;border-radius:2px;display:inline-flex;align-items:center;gap:6px;background:var(--ux-ink);color:var(--ux-page);font-size:15px;font-weight:750;transition:transform .3s var(--ux-spring),opacity .3s}
+.u086-ctl:active{transform:scale(.94)}
+.u086-ctl[aria-disabled="true"]{opacity:.35}
+.u086-ctl i{width:10px;height:10px;border-radius:2px;background:currentColor}
+#localProgress{flex:1;min-width:0}
+.u083-meta{gap:6px;align-items:center}
+.u083-r{font:600 14px var(--mono);color:var(--ux-accent)}
+.u086-ctl{flex:none;min-width:110px;justify-content:center}
+.u086-ctl:hover:enabled{background:var(--ux-ink-2)}
+@media(max-width:600px),(max-height:650px){
+  .u086-ctl{height:44px;min-width:100px;font-size:14px;padding:0 10px}
+}
 kbd{font:12px var(--mono);padding-left:12px;border-left:1px solid currentColor;opacity:.9}
 footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--ux-line);font:13px/1.6 var(--mono);color:var(--ux-muted)}
 footer>div{display:flex;align-items:center;gap:6px;min-width:0}
@@ -376,6 +401,11 @@ fieldset{min-inline-size:0}
 </section>
 <div class="submit">
   <p id="status" role="status"></p>
+  <div class="u083" id="localProgress" hidden>
+    <div class="u083-meta"><span id="partCount" role="status">번역 준비 중</span><span class="u083-r" id="percent"></span></div>
+    <div class="u083-trk" id="localBar" role="progressbar" aria-label="원문 번역 진행률" aria-valuemin="0" aria-valuemax="100"><span class="u083-seg a" aria-hidden="true"></span><span class="u083-seg b" aria-hidden="true"></span><span class="u083-fill" aria-hidden="true"></span></div>
+  </div>
+  <button type="button" class="u086-ctl" id="stopTranslation" hidden><i aria-hidden="true"></i><span id="stopLabel">번역 중단</span></button>
   <button class="primary" id="translate" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg><span id="translateLabel">번역하기</span><kbd>Ctrl ↵</kbd></button>
 </div>
 <section class="editor u008" id="outputBox" aria-labelledby="resultLabel">
@@ -392,7 +422,7 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v1.0.0</span></footer>
+<footer class="row between"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v1.0.1</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
@@ -563,7 +593,7 @@ function controls() {
   $('translate').querySelector('kbd').hidden = needsModel;
   $('translate').disabled = busy || (!needsModel && !$('source').value.trim());
   $('clear').disabled = busy || !$('source').value;
-  $('copy').disabled = !$('output').textContent;
+  $('copy').disabled = busy || !$('output').textContent;
 }
 function clearCopy() {
   $('outputBox').classList.remove('is-copied');
@@ -1087,7 +1117,76 @@ $('prefs').onsubmit = async e => {
   } catch (e) { status(e.message,true,'saveStatus'); }
   finally { editingState(false); }
 };
+function localPanel(active) {
+  $('localProgress').hidden = $('stopTranslation').hidden = !active;
+  $('status').hidden = $('translate').hidden = active;
+  if (!active) return;
+  $('partCount').textContent = '번역 준비 중';
+  $('percent').textContent = '';
+  $('localProgress').classList.remove('is-det');
+  $('localBar').removeAttribute('aria-valuenow');
+  $('localBar').style.setProperty('--p',0);
+  $('stopLabel').textContent = '번역 중단';
+  $('stopTranslation').disabled = false;
+}
+
+async function translateLocal(data) {
+  let job, stopping = false, finished = false;
+  const button = $('stopTranslation');
+  localPanel(true);
+  button.onclick = async () => {
+    stopping = true;
+    button.disabled = true;
+    $('stopLabel').textContent = '중단 중';
+    $('partCount').textContent = '번역 중단 중';
+    if (job) {
+      try { await request('localStop',job); }
+      catch {
+        if (!finished) {
+          stopping = false;
+          button.disabled = false;
+          $('stopLabel').textContent = '다시 중단';
+        }
+      }
+    }
+  };
+  try {
+    ({job} = await request('translate',data));
+    if (!job) throw new Error('로컬 번역을 시작하지 못했습니다.');
+    if (stopping) await request('localStop',job);
+    for (;;) {
+      const state = await request('localStatus',job);
+      if (state.delta) $('output').append(document.createTextNode(state.delta));
+      if (state.finished) {
+        finished = true;
+        if (state.failure) throw new Error(state.failure);
+        if (state.cancelled) {
+          status(state.done ? '번역 중단 · '+state.done+'개 구간 완료' : '번역을 중단했습니다.');
+          return;
+        }
+        status(state.total+'개 구간 번역 완료');
+        return;
+      }
+      if (state.total && !stopping) {
+        const label = state.done+' / '+state.total+' 구간 완료';
+        if ($('partCount').textContent !== label) $('partCount').textContent = label;
+        $('percent').textContent = state.percent+'%';
+        $('localBar').setAttribute('aria-valuenow',state.percent);
+        $('localBar').style.setProperty('--p',state.percent/100);
+        $('localProgress').classList.toggle('is-det',state.percent>0);
+      }
+      await new Promise(resolve=>setTimeout(resolve,180));
+    }
+  } finally {
+    if (job && !finished) request('localStop',job).catch(()=>{});
+    button.onclick = null;
+    localPanel(false);
+  }
+}
+
 $('translate').onclick = async () => {
+  if (busy) return;
+  const fromKeyboard = document.activeElement === $('translate') && $('translate').matches(':focus-visible');
   const name = config.engine;
   const data = {text:$('source').value, sourceLanguage:config.sourceLanguage, target:config.target, instructions:config.instructions};
   if (formats.includes(name)) {
@@ -1103,19 +1202,26 @@ $('translate').onclick = async () => {
   }
   busy = true;
   resetResult();
-  status(data.engine === 'local' ? '기기에서 번역 중입니다.' : '번역 중입니다.');
+  status('번역 중입니다.');
   $('outputBox').setAttribute('aria-busy','true');
   try {
-    const result = await request('translate',data);
-    $('output').textContent = result.text;
+    if (data.engine === 'local') {
+      const pendingLocal = translateLocal(data);
+      if (fromKeyboard) $('stopTranslation').focus();
+      await pendingLocal;
+    } else {
+      const result = await request('translate',data);
+      $('output').textContent = result.text;
+      status('번역을 마쳤습니다.');
+    }
     $('output').scrollTop = 0;
-    status('번역을 마쳤습니다.');
     if (config.platform === 'android') $('outputBox').scrollIntoView({block:'nearest'});
   } catch (e) { status(e.message,true); }
   finally {
     busy = false;
     $('outputBox').removeAttribute('aria-busy');
     controls();
+    if (fromKeyboard) $('translate').focus();
   }
 };
 $('source').onkeydown = e => {

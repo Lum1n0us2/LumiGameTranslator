@@ -1109,7 +1109,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lumitrans"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "clipboard-win",
  "fs2",
@@ -1119,6 +1119,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tao",
+ "unicode-segmentation",
  "ureq",
  "windows-sys 0.61.2",
  "winresource",

@@ -29,6 +29,8 @@ class MainActivity : Activity() {
     }
 
     private external fun translate(input: String): String?
+    private external fun localControl(job: Long, cancel: Boolean): String?
+    private var localJob = 0L
     private external fun listModels(provider: String, key: String): String?
     private external fun reasoningOptions(model: String): String?
     private lateinit var web: WebView
@@ -162,7 +164,22 @@ class MainActivity : Activity() {
                             }
                             val response = translate(data.toString())
                             if (response == null) error(id, "번역을 완료하지 못했습니다.")
-                            else send(id, JSONObject(response))
+                            else {
+                                val result = JSONObject(response)
+                                if (result.has("job")) localJob = result.getLong("job")
+                                send(id, result)
+                            }
+                        }
+                        "localStatus", "localStop" -> {
+                            val job = msg.getLong("data")
+                            require(job == localJob && job > 0)
+                            val response = localControl(job, msg.getString("op") == "localStop")
+                            if (response == null) error(id, "번역 상태를 확인하지 못했습니다.")
+                            else {
+                                val result = JSONObject(response)
+                                if (result.optBoolean("finished")) localJob = 0L
+                                send(id, result)
+                            }
                         }
                         "copy" -> {
                             val clip = ClipData.newPlainText("LumiTrans", msg.getString("data"))
@@ -182,6 +199,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        worker.execute { if (localJob != 0L) localControl(localJob, true) }
         worker.shutdown()
         web.destroy()
         super.onDestroy()

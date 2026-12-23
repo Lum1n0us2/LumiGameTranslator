@@ -1,6 +1,9 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{ffi::CString, io::Read, time::Duration};
+use std::{io::Read, time::Duration};
+
+mod local;
+pub use local::control as local_control;
 
 mod download;
 pub use download::downloads;
@@ -41,7 +44,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 const LANGUAGES: [&str; 4] = ["Chinese", "Japanese", "English", "Korean"];
 
-fn prompt(r: &Request) -> Result<String> {
+fn prefix(r: &Request) -> Result<String> {
     if r.text.trim().is_empty() || r.text.contains('\0') {
         return Err("번역할 원문을 입력하세요.");
     }
@@ -69,8 +72,7 @@ fn prompt(r: &Request) -> Result<String> {
             task.push_str(&format!("翻译要求：{instructions}\n"));
         }
         return Ok(format!(
-            "{task}将以下文本翻译为中文，注意只需要输出翻译后的结果，不要额外解释：\n\n{}",
-            r.text
+            "{task}将以下文本翻译为中文，注意只需要输出翻译后的结果，不要额外解释：\n\n"
         ));
     }
     let mut task = format!("Translate the following text from {} into {}. Note that you should only output the translated result without any additional explanation.", r.source_language, r.target);
@@ -78,9 +80,17 @@ fn prompt(r: &Request) -> Result<String> {
         task.push_str("\n\n[Translation instructions]\n");
         task.push_str(instructions);
         task.push_str("\n\n[Source text]");
-        return Ok(format!("{task}\n{}", r.text));
+        task.push('\n');
+    } else {
+        task.push_str("\n\n");
     }
-    Ok(format!("{task}\n\n{}", r.text))
+    Ok(task)
+}
+
+fn prompt(r: &Request) -> Result<String> {
+    let mut input = prefix(r)?;
+    input.push_str(&r.text);
+    Ok(input)
 }
 
 struct ApiCall {
@@ -203,83 +213,40 @@ fn cloud(r: &Request, input: &str) -> Result<String> {
     parse_response(&r.engine, &data)
 }
 
-fn local(r: &Request, input: &str) -> Result<String> {
-    #[cfg(all(windows, target_arch = "x86_64"))]
-    if !(is_x86_feature_detected!("avx2")
-        && is_x86_feature_detected!("fma")
-        && is_x86_feature_detected!("f16c")
-        && is_x86_feature_detected!("bmi2"))
-    {
-        return Err("이 CPU는 로컬 모델을 지원하지 않습니다. 클라우드 모델을 선택하세요.");
-    }
-    let bits = match r.model.as_str() {
-        "Q4_K_M" => 4,
-        "Q8_0" => 8,
-        _ => return Err("양자화 형식을 선택하세요."),
-    };
-    let mut magic = [0; 4];
-    if std::fs::File::open(&r.path)
-        .and_then(|mut f| f.read_exact(&mut magic))
-        .is_err()
-        || &magic != b"GGUF"
-    {
-        return Err("설정에서 Hy-MT3 GGUF 모델을 다운로드하세요.");
-    }
-    let path = CString::new(r.path.as_str()).map_err(|_| "파일 경로를 확인하세요.")?;
-    let prompt = CString::new(input).map_err(|_| "원문을 확인하세요.")?;
-    #[cfg(target_os = "android")]
-    let library = std::path::PathBuf::from("liblumi_inference.so");
-    #[cfg(not(target_os = "android"))]
-    let library = std::env::current_exe()
-        .map_err(|_| "설치 경로를 확인하세요.")?
-        .with_file_name(libloading::library_filename("lumi_inference"));
-    let mut buf = vec![0u8; 65536];
-    type Translate = unsafe extern "C" fn(
-        *const std::ffi::c_char,
-        i32,
-        *const std::ffi::c_char,
-        *mut u8,
-        i32,
-    ) -> i32;
-    // Load only the packaged library. Both C strings and the writable output
-    // buffer live for the entire synchronous call to native/translate.cpp.
-    let len = unsafe {
-        let lib = libloading::Library::new(library)
-            .map_err(|_| "llama.cpp를 불러올 수 없습니다. 앱 설치 파일을 확인하세요.")?;
-        let translate: libloading::Symbol<Translate> = lib
-            .get(b"lumi_translate")
-            .map_err(|_| "llama.cpp 버전이 맞지 않습니다.")?;
-        translate(
-            path.as_ptr(),
-            bits,
-            prompt.as_ptr(),
-            buf.as_mut_ptr(),
-            buf.len() as i32,
-        )
-    };
-    match len {
-        -1 => Err("모델을 열 수 없습니다. GGUF 파일을 확인하세요."),
-        -2 => Err("모델 파일과 선택한 양자화 형식이 다릅니다."),
-        -3 => Err("로컬 모델의 토큰 한도를 초과했습니다. 원문을 나누거나 번역 지침을 줄이세요."),
-        0..=65536 => nonempty(String::from_utf8_lossy(&buf[..len as usize]).to_string()),
-        _ => Err("로컬 번역에 실패했습니다. 여유 메모리를 확인하세요."),
-    }
-}
-
-fn translate(request: &str) -> Result<String> {
+fn process(request: &str, background: bool) -> Result<Value> {
     let r: Request = serde_json::from_str(request).map_err(|_| "번역 설정을 확인하세요.")?;
-    let input = prompt(&r)?;
-    match r.engine {
-        Engine::Local => local(&r, &input),
-        _ => cloud(&r, &input),
-    }
+    let text = match r.engine {
+        Engine::Local if background => return local::start(r),
+        Engine::Local => local::blocking(&r)?,
+        _ => cloud(&r, &prompt(&r)?)?,
+    };
+    Ok(json!({"text":text}))
 }
 
 pub fn reply(request: &str) -> Value {
-    match translate(request) {
-        Ok(text) => json!({"text":text}),
-        Err(message) => json!({"error":message}),
-    }
+    process(request, false).unwrap_or_else(|error| json!({"error":error}))
+}
+
+pub fn begin_translation(request: &str) -> Value {
+    process(request, true).unwrap_or_else(|error| json!({"error":error}))
+}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_dev_lumi_translator_MainActivity_localControl(
+    env: jni::JNIEnv,
+    _this: jni::objects::JObject,
+    job: jni::sys::jlong,
+    cancel: jni::sys::jboolean,
+) -> jni::sys::jstring {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        env.new_string(local_control(job as u64, cancel != 0).to_string())
+            .ok()
+            .map(|s| s.into_raw())
+    }))
+    .ok()
+    .flatten()
+    .unwrap_or(std::ptr::null_mut())
 }
 
 #[cfg(target_os = "android")]
@@ -330,7 +297,7 @@ pub extern "system" fn Java_dev_lumi_translator_MainActivity_translate(
 ) -> jni::sys::jstring {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let raw: String = env.get_string(&input).ok()?.into();
-        env.new_string(reply(&raw).to_string())
+        env.new_string(begin_translation(&raw).to_string())
             .ok()
             .map(|s| s.into_raw())
     }));

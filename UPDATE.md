@@ -1,5 +1,117 @@
 # LumiTrans 업데이트 기록
 
+## v1.0.1
+
+### 긴 원문 자동 분할과 번역 중단
+
+- Windows와 Android에서 **Hy-MT3 1.8B Q4_K_M, Q8_0**을 사용할 때 긴 글을 한 번에 붙여넣을 수 있습니다. 줄바꿈과 문장 경계를 우선해 나누고 완료한 번역을 순서대로 붙입니다.
+- 원문과 번역 지침을 함께 토큰으로 세고, 각 구간에 같은 지침을 적용합니다. 번역 결과가 길어지면 해당 구간만 다시 나눕니다. 지침 자체가 너무 길면 별도 안내가 나옵니다.
+- **진행률**은 번역을 마친 원문 분량을 기준으로 표시합니다. **번역 중단**을 누르면 완료된 부분을 읽고 복사할 수 있습니다. 다시 시작하면 처음부터 번역합니다.
+- Windows에서 모델이 지원하고 메모리가 충분하면 긴 글에 최대 8,192토큰을 사용합니다. Android는 4,096토큰을 유지합니다. 클라우드 모델의 전송 방식은 그대로입니다.
+
+기존 사용자는 Windows ZIP을 새 폴더에 모두 풀거나 Android APK를 기존 앱 위에 설치하세요. Windows에서는 실행 파일과 DLL을 함께 교체해야 합니다.
+
+### 로컬 번역 진행 화면
+
+![Windows에서 로컬 번역 진행률과 중단 버튼](docs/updates/1.0.1/windows-translation.png)
+
+| Android 번역 중 | Android 중단 후 |
+| --- | --- |
+| ![Android 진행률과 중단 버튼](docs/updates/1.0.1/android-translation.png) | ![완료된 구간과 원문이 남은 Android 화면](docs/updates/1.0.1/android-stopped.png) |
+
+![Android 가로 모드 번역 중](docs/updates/1.0.1/android-landscape-translation.png)
+
+<details>
+<summary>Windows 중단 결과와 두 플랫폼의 밝은 테마</summary>
+
+![Windows 중단 후 번역 결과](docs/updates/1.0.1/windows-stopped.png)
+
+![Windows 밝은 테마에서 번역 중](docs/updates/1.0.1/windows-translation-light.png)
+
+![Android 밝은 테마에서 번역 중](docs/updates/1.0.1/android-translation-light.png)
+
+</details>
+
+<details>
+<summary>아이콘과 기본 번역 화면</summary>
+
+![LumiTrans 아이콘](docs/updates/1.0.1/icon.png)
+
+![Windows 첫 화면](docs/updates/1.0.1/windows-empty.png)
+
+![Windows에서 열차 안내문을 한국어로 번역한 예시](docs/updates/1.0.1/windows.png)
+
+| Android 첫 화면 | Android 번역 결과 |
+| --- | --- |
+| ![Android 첫 화면](docs/updates/1.0.1/android-empty.png) | ![Android 번역 결과](docs/updates/1.0.1/android.png) |
+
+![Android 가로 화면](docs/updates/1.0.1/android-landscape.png)
+
+</details>
+
+<details>
+<summary>밝은 테마</summary>
+
+![Windows 밝은 테마](docs/updates/1.0.1/windows-light.png)
+
+![Android 밝은 테마](docs/updates/1.0.1/android-light.png)
+
+</details>
+
+<details>
+<summary>번역 지침과 글자 수 표시</summary>
+
+![Windows 번역 지침](docs/updates/1.0.1/windows-instructions.png)
+
+![Android 번역 지침](docs/updates/1.0.1/android-instructions.png)
+
+![Windows 4,000자 초과 표시](docs/updates/1.0.1/windows-limit.png)
+
+![Android 4,000자 초과 표시](docs/updates/1.0.1/android-limit.png)
+
+</details>
+
+<details>
+<summary>모델 선택과 API 설정</summary>
+
+![Windows 번역 모델](docs/updates/1.0.1/windows-models.png)
+
+![Android 번역 모델](docs/updates/1.0.1/android-models.png)
+
+![Windows GPT 설정](docs/updates/1.0.1/settings.png)
+
+![Android GPT 설정](docs/updates/1.0.1/android-settings.png)
+
+![Windows Gemini 설정](docs/updates/1.0.1/windows-gemini.png)
+
+![Android Gemini 설정](docs/updates/1.0.1/android-gemini.png)
+
+![Windows Gemma 설정](docs/updates/1.0.1/windows-gemma.png)
+
+![Android Gemma 설정](docs/updates/1.0.1/android-gemma.png)
+
+</details>
+
+<details>
+<summary>로컬 모델 관리</summary>
+
+![Windows 모델 설치와 삭제](docs/updates/1.0.1/windows-downloads.png)
+
+![Android 모델 설치와 삭제](docs/updates/1.0.1/android-downloads.png)
+
+![Windows 다운로드 진행률](docs/updates/1.0.1/windows-progress.png)
+
+![Android 다운로드 진행률](docs/updates/1.0.1/android-progress.png)
+
+</details>
+
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 원문과 번역 지침, 테스트용 모델 목록과 진행 상태를 사용했습니다. 진행 막대와 중단 버튼에 [Lucian UX/UI #083](https://lucianlabs.dev/uxui-prompt/#083)과 [#086](https://lucianlabs.dev/uxui-prompt/#086)을 적용했습니다.
+
+<!-- archive -->
+
+<details>
+<summary>이전 버전 업데이트 기록</summary>
+
 ## v1.0.0
 
 ### LumiTrans 정식 출시
@@ -84,11 +196,6 @@
 </details>
 
 앱에 내장되는 화면을 Chromium에서 캡처했습니다. 원문과 번역, 지침은 예시이며 모델 목록과 다운로드 진행률에는 테스트 데이터를 사용했습니다.
-
-<!-- archive -->
-
-<details>
-<summary>이전 버전 업데이트 기록</summary>
 
 ## v0.0.8
 
