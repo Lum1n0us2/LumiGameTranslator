@@ -54,8 +54,26 @@ fn prompt(r: &Request) -> Result<String> {
     if r.instructions.chars().count() > 1500 || r.instructions.contains('\0') {
         return Err("번역 지침은 1,500자 이내로 입력하세요.");
     }
-    let mut task = format!("Translate the following text from {} into {}. Note that you should only output the translated result without any additional explanation.", r.source_language, r.target);
     let instructions = r.instructions.trim();
+    // Hy-MT3 can echo Korean when an English prompt asks for Chinese. Use
+    // Tencent's Chinese task template and keep the target next to the text.
+    if r.engine == Engine::Local && r.target == "Chinese" {
+        let source = match r.source_language.as_str() {
+            "Korean" => "韩语",
+            "Japanese" => "日语",
+            "English" => "英语",
+            _ => return Err("원문 언어를 확인하세요."),
+        };
+        let mut task = format!("原文语言：{source}。\n");
+        if !instructions.is_empty() {
+            task.push_str(&format!("翻译要求：{instructions}\n"));
+        }
+        return Ok(format!(
+            "{task}将以下文本翻译为中文，注意只需要输出翻译后的结果，不要额外解释：\n\n{}",
+            r.text
+        ));
+    }
+    let mut task = format!("Translate the following text from {} into {}. Note that you should only output the translated result without any additional explanation.", r.source_language, r.target);
     if !instructions.is_empty() {
         task.push_str("\n\n[Translation instructions]\n");
         task.push_str(instructions);
@@ -341,6 +359,24 @@ mod tests {
             r.source_language = from.into();
             r.target = to.into();
             assert!(prompt(&r).is_err());
+        }
+    }
+    #[test]
+    fn hy_mt3_chinese_prompt_preserves_source_and_instructions() {
+        for (source, name) in [
+            ("Korean", "韩语"),
+            ("Japanese", "日语"),
+            ("English", "英语"),
+        ] {
+            let mut r = request("local", "Q4_K_M");
+            r.source_language = source.into();
+            r.target = "Chinese".into();
+            r.instructions = "고유명사는 유지하세요.".into();
+            let input = prompt(&r).unwrap();
+            assert!(input.starts_with(&format!("原文语言：{name}。")));
+            assert!(input.contains(&r.instructions));
+            assert!(input.contains("翻译为中文"));
+            assert!(input.ends_with(&format!("\n\n{}", r.text)));
         }
     }
     #[test]
