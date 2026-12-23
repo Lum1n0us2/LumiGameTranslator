@@ -1,0 +1,54 @@
+# Lumi Game Translator 0.0.1
+
+게임 대사를 붙여 넣어 번역하는 Windows와 Android용 앱입니다. 원문 언어는 모델이 판단합니다. 화면 캡처, OCR, 게임 오버레이는 포함하지 않습니다.
+
+## 설치
+
+[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.1)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다.
+
+- Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
+- Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. 이번 빌드 전용 키로 서명하므로 다음 버전 설치 전 기존 앱을 삭제해야 할 수 있습니다. 삭제하면 키와 가져온 모델도 지워집니다.
+
+## 번역
+
+1. 설정에서 사용할 서비스의 키 또는 모델 파일을 지정하고 저장합니다.
+2. 번역 모델과 목표 언어를 고릅니다. 대사를 입력하고 **번역하기**를 누릅니다. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
+3. 번역 옆 복사 버튼을 누르면 클립보드에 결과가 복사됩니다. 길이가 초과되면 원문을 나눠 번역하세요.
+
+| 모델 | 설정 | 원문 전송 대상 |
+| --- | --- | --- |
+| GPT | [OpenAI API 키](https://platform.openai.com/api-keys)와 Responses API 지원 GPT 모델 ID | api.openai.com |
+| Gemini, Gemma | [Google AI Studio API 키](https://aistudio.google.com/apikey)와 generateContent 지원 모델 ID | generativelanguage.googleapis.com |
+| Hy-MT3 1.8B | Q4_K_M 또는 Q8_0 GGUF 파일 | 없음 |
+
+기본 모델 ID는 예시입니다. 서비스와 지역, 계정에 따라 제공되는 모델과 요금이 다릅니다. 설정에서 이용 가능한 모델 ID로 변경하세요. API 이용료가 발생할 수 있습니다. 개인 정보가 포함된 원문은 전송에 주의하세요. 키는 Windows DPAPI 또는 Android Keystore로 암호화하며 입력란을 비우고 저장하면 삭제됩니다. 원문과 번역 내역은 앱이 파일로 저장하지 않습니다.
+
+### 로컬 모델
+
+[Tencent Hy-MT3-1.8B-GGUF](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/tree/main)에서 모델 라이선스를 확인하고 원하는 양자화 파일을 따로 받으세요. Q4_K_M은 메모리 소모가 적고 Q8_0은 더 큰 파일을 사용합니다. 가중치는 앱에 들어 있지 않습니다. 신뢰할 수 있는 출처의 GGUF만 사용하세요.
+
+설정의 해당 형식에 파일을 연결하고 저장한 후 메인 화면에서도 같은 형식을 고릅니다. Windows는 파일 경로를 기억합니다. Android는 선택 즉시 전용 저장 공간에 복사하므로 여유 공간이 필요하며 같은 형식의 파일을 다시 가져오면 교체됩니다. 인터넷 없이 llama.cpp로 번역합니다. 기기 메모리가 부족하면 OS가 앱을 종료할 수 있습니다.
+
+## 소스 빌드
+
+Rust stable, CMake 3.22 이상과 C++17 컴파일러가 필요합니다. 첫 빌드는 Cargo 패키지와 SHA-256으로 고정한 llama.cpp 소스를 내려받습니다. 공통 코어의 테스트는 저장소 루트에서 `cargo test --locked --lib`로 실행합니다.
+
+Windows에서는 Visual Studio 2022 C++ 도구와 Windows SDK를 설치하고 PowerShell에서 실행하세요.
+
+```powershell
+cargo build --locked --release --bin lumi-translator
+cmake -S native -B build -A x64
+cmake --build build --config Release --target lumi_inference --parallel 4
+Copy-Item build/Release/lumi_inference.dll target/release/
+target/release/lumi-translator.exe
+```
+
+Android는 Linux x64에서 JDK 17, Gradle 8.11.1, Ninja, Android SDK 35와 Build Tools 35.0.0, NDK r27d를 사용합니다. ANDROID_HOME과 ANDROID_NDK_HOME을 지정합니다.
+
+```sh
+rustup target add aarch64-linux-android
+scripts/android.sh
+gradle -p android assembleDebug
+```
+
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증하고, v0.0.1 태그 실행 시 두 빌드가 모두 성공하면 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
