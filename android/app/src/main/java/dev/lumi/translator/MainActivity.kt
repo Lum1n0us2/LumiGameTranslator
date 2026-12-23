@@ -3,7 +3,6 @@ package dev.lumi.translator
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
 import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -27,14 +26,12 @@ class MainActivity : Activity() {
     companion object {
         init { System.loadLibrary("lumi") }
         private const val ALIAS = "lumi-settings"
-        private const val PICK = 42
     }
 
     private external fun translate(input: String): String?
     private external fun listModels(provider: String, key: String): String?
     private lateinit var web: WebView
     private val worker = Executors.newSingleThreadExecutor()
-    private var picking: Pair<Int, String>? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -96,6 +93,10 @@ class MainActivity : Activity() {
     private fun publicSettings(data: JSONObject): JSONObject {
         data.put("hasOpenAI", !((data.remove("openai") as? String).isNullOrEmpty()))
         data.put("hasGoogle", !((data.remove("google") as? String).isNullOrEmpty()))
+        // v0.0.4 imported files already live in the managed directory.
+        // Consult the filesystem so deleting a model cannot revive its old path.
+        data.remove("Q4_K_M")
+        data.remove("Q8_0")
         return data.put("platform", "android")
     }
 
@@ -162,53 +163,14 @@ class MainActivity : Activity() {
                             getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                             send(id, JSONObject())
                         }
-                        "pick" -> runOnUiThread {
-                            picking = id to if (msg.getString("data") == "Q8_0") "Q8_0" else "Q4_K_M"
-                            try {
-                                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                                    type = "*/*"
-                                    addCategory(Intent.CATEGORY_OPENABLE)
-                                }, PICK)
-                            } catch (_: Exception) {
-                                picking = null
-                                error(id, "파일 선택기를 열 수 없습니다.")
-                            }
-                        }
+                        "downloads" -> send(id, ModelDownloads.handle(
+                            applicationContext, msg.getJSONObject("data")
+                        ))
                         else -> error(id, "요청을 확인하세요.")
                     }
                 } catch (_: Exception) {
                     error(id, "작업을 완료하지 못했습니다. 저장 공간과 기기 잠금 설정을 확인하세요.")
                 }
-            }
-        }
-    }
-
-    @Deprecated("Uses platform document picker without AndroidX")
-    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        super.onActivityResult(code, result, data)
-        if (code != PICK) return
-        val (id, format) = picking ?: return
-        picking = null
-        val uri = data?.data
-        if (result != RESULT_OK || uri == null) return send(id, JSONObject())
-        worker.execute {
-            val file = File(filesDir, "Hy-MT3-1.8B-$format.gguf")
-            val temp = File(filesDir, "$format.part")
-            try {
-                require(uri.scheme == "content")
-                contentResolver.openInputStream(uri)!!.buffered().use { input ->
-                    val magic = ByteArray(4)
-                    require(input.read(magic) == 4 && String(magic) == "GGUF")
-                    temp.outputStream().use { out ->
-                        out.write(magic)
-                        input.copyTo(out, 256 * 1024)
-                    }
-                }
-                check(temp.renameTo(file))
-                send(id, JSONObject().put("path", file.path))
-            } catch (_: Exception) {
-                temp.delete()
-                error(id, "모델을 가져오지 못했습니다. GGUF 파일과 저장 공간을 확인하세요.")
             }
         }
     }

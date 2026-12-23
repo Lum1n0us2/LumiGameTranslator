@@ -2,6 +2,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{ffi::CString, io::Read, time::Duration};
 
+mod download;
+pub use download::downloads;
 mod models;
 pub use models::model_list;
 
@@ -200,7 +202,7 @@ fn local(r: &Request, input: &str) -> Result<String> {
         .is_err()
         || &magic != b"GGUF"
     {
-        return Err("설정에서 Hy-MT3 GGUF 파일을 선택하세요.");
+        return Err("설정에서 Hy-MT3 GGUF 모델을 다운로드하세요.");
     }
     let path = CString::new(r.path.as_str()).map_err(|_| "파일 경로를 확인하세요.")?;
     let prompt = CString::new(input).map_err(|_| "원문을 확인하세요.")?;

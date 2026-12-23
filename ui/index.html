@@ -97,8 +97,26 @@ legend{padding:0 12px 0 0;font-weight:700;color:var(--ux-accent)}
 fieldset label+label{margin-top:12px}
 input{font-size:16px;font-weight:400}
 small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
-.model{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;margin:10px 0}
-.model small{grid-column:1/-1;margin:0;word-break:break-all}
+.model{padding:16px 0 12px}
+.model+.model{border-top:1px solid var(--ux-line)}
+.model b{font:700 16px var(--mono)}
+.model .size{font:13px var(--mono);color:var(--ux-ink-2);margin-left:8px}
+.model p{margin:4px 0 0;font-size:13px;color:var(--ux-ink-2)}
+.model[data-phase=installed] p{color:var(--ux-accent)}
+.model[data-phase=failed] p,#modelError{color:var(--error)}
+.model .row{gap:6px}
+.model button{font-size:14px;padding:0 12px}
+.model button[data-action=start]{color:var(--ux-accent-ink);background:var(--ux-accent)}
+.model button[data-action=confirmDelete]{color:var(--error)}
+.model progress{display:block;width:100%;height:7px;margin-top:12px;border:0;border-radius:4px;overflow:hidden;accent-color:var(--ux-accent)}
+.model progress::-webkit-progress-bar{background:var(--ux-surface-3)}
+.model progress::-webkit-progress-value{background:var(--ux-accent)}
+.model .transfer{font:13px/1.6 var(--mono);color:var(--ux-ink-2);margin-top:6px}
+@media(max-width:425px){
+  .model .buttons{flex-wrap:wrap;justify-content:flex-end}
+  .model .buttons button{padding:0 10px;font-size:13px}
+  .model .summary{gap:10px;flex-wrap:wrap}
+}
 .actions{background:var(--ux-page);padding:12px 0 8px;border-top:1px solid var(--ux-line)}
 #prefs{display:flex;flex-direction:column;max-height:calc(94vh - 44px);max-height:calc(94dvh - 44px)}
 .settingsBody{overflow:auto;min-height:0;padding:0 5px 12px;scroll-padding-block:12px}
@@ -243,7 +261,7 @@ fieldset{min-inline-size:0}
 </section>
 <div class="submit">
   <p id="status" role="status"></p>
-  <button class="primary" id="translate" disabled>번역하기<kbd>Ctrl ↵</kbd></button>
+  <button class="primary" id="translate" disabled><span id="translateLabel">번역하기</span><kbd>Ctrl ↵</kbd></button>
 </div>
 <section class="editor u008" id="outputBox" aria-labelledby="resultLabel">
   <div class="bar">
@@ -259,7 +277,7 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.4</span></footer>
+<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.5</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
@@ -293,11 +311,12 @@ fieldset{min-inline-size:0}
       <label class="keyLabel">Gemini 모델<select class="modelChoice" id="gemini"></select></label>
       <label>Gemma 모델<select class="modelChoice" id="gemma"></select></label>
     </fieldset>
-    <fieldset>
+    <fieldset id="localModels">
       <legend>Hy-MT3 1.8B · llama.cpp</legend>
-      <small>신뢰할 수 있는 GGUF 파일을 선택하세요. Android에서는 앱 저장 공간에 복사합니다.</small>
-      <div class="model"><b>Q4_K_M</b><button type="button" data-pick="Q4_K_M" aria-label="Q4_K_M 파일 선택">파일 선택</button><small id="Q4_K_M"></small></div>
-      <div class="model"><b>Q8_0</b><button type="button" data-pick="Q8_0" aria-label="Q8_0 파일 선택">파일 선택</button><small id="Q8_0"></small></div>
+      <small>Hugging Face에서 Tencent의 모델을 받습니다. 다운로드 후 인터넷 없이 번역할 수 있습니다.</small>
+      <div id="downloads"></div>
+      <small id="modelError" role="alert" hidden></small>
+      <small>모델 설치와 삭제는 즉시 적용됩니다. 설정을 닫아도 다운로드는 계속됩니다.</small>
     </fieldset>
     </div>
     <div class="actions"><p id="saveStatus" role="status"></p><div class="row"><button class="primary" type="submit">설정 저장</button></div></div>
@@ -348,8 +367,12 @@ function display() {
   const local = formats.includes(name);
   $('modelInfo').title = $('modelInfo').textContent = local ? 'llama.cpp · Hy-MT3 1.8B · '+name : config[name] || '모델 미선택';
   const provider = name === 'gpt' ? 'OpenAI' : 'Google';
-  const ready = local ? config[name] : config[keys[provider.toLowerCase()]];
-  if (!ready) status(local ? '설정에서 '+name+' 파일을 선택하세요.' : '설정에서 '+provider+' API 키를 입력하세요.');
+  const ready = local ? localPath(name) : config[keys[provider.toLowerCase()]];
+  if (local && !ready) {
+    const item = transfers.items[name];
+    status(transfers.active===name ? transferLabel(item) : item?.phase==='paused' ? '다운로드 일시정지' :
+      item?.phase==='failed' ? '다운로드 실패 · 다시 시도하세요.' : '모델 다운로드가 필요합니다.');
+  } else if (!ready) status('설정에서 '+provider+' API 키를 입력하세요.');
   else if (!local && !config[name]) status('설정에서 사용할 모델을 선택하세요.');
   else status(local ? '기기에서만 번역합니다.' : '원문을 '+provider+'에 전송합니다.');
   controls();
@@ -357,7 +380,10 @@ function display() {
 function controls() {
   for (const id of ['engine','target','settingsButton','theme','instructionHint']) $(id).disabled = busy;
   $('source').readOnly = busy;
-  $('translate').disabled = busy || !$('source').value.trim();
+  const needsModel = formats.includes(config.engine) && !localPath(config.engine);
+  $('translateLabel').textContent = needsModel ? (transfers.active===config.engine ? '진행 상황' : '모델 받기') : '번역하기';
+  $('translate').querySelector('kbd').hidden = needsModel;
+  $('translate').disabled = busy || (!needsModel && !$('source').value.trim());
   $('clear').disabled = busy || !$('source').value;
   $('copy').disabled = !$('output').textContent;
   $('count').textContent = $('source').value.length.toLocaleString('ko-KR')+' / 4,000';
@@ -394,9 +420,125 @@ $('theme').onclick = () => {
   display();
   persist();
 };
-function paths() {
-  for (const format of formats) $(format).textContent = draft[format] || '선택한 파일 없음';
+// Downloads live outside the settings draft. Closing the dialog must not
+// cancel a transfer or resurrect a path after the model was deleted.
+let transfers = {items:{},active:null}, poll, confirmation, sample, transferRequest=0;
+let changingModel=false;
+const sizeGB = n=>(n/1e9).toFixed(2)+' GB';
+const percent = item=>Math.floor(item.bytes*100/item.total);
+function localPath(format) {
+  return transfers.items[format]?.path || config[format];
 }
+function transferLabel(item) {
+  return ({running:'다운로드 중 · '+percent(item)+'%',paused:'일시정지 · '+percent(item)+'%',
+    verifying:'파일 확인 중',pausing:'일시정지 중',cancelling:'취소 중',installed:'설치 완료'})[item.phase];
+}
+for (const format of formats) {
+  const row=document.createElement('div');
+  row.className='model';
+  row.id=format;
+  row.innerHTML='<div class="row between summary"><div><b></b> <span class="size"></span></div>'+
+    '<div class="row buttons"><button type="button" class="secondary" hidden></button>'+
+    '<button type="button" class="mainAction" disabled>다운로드</button></div></div>'+
+    '<p role="status"></p><progress hidden></progress><div class="transfer" hidden></div>';
+  row.querySelector('b').textContent=format;
+  row.querySelector('progress').setAttribute('aria-label',format+' 다운로드');
+  $('downloads').append(row);
+}
+function renderDownloads() {
+  for (const format of formats) {
+    const row=$(format), item=transfers.items[format];
+    if (!item) continue;
+    const {phase,bytes,total}=item;
+    const active=transfers.active===format;
+    const pending=confirmation?.format===format ? confirmation.action : '';
+    const partial=bytes>0 && phase!=='installed';
+    const waiting=active && phase!=='running';
+    row.dataset.phase=phase;
+    row.querySelector('.size').textContent=sizeGB(total);
+    let label=item.message || transferLabel(item) || (config[format] ? '기존 파일 연결됨' :
+      format==='Q4_K_M' ? '메모리 사용량이 적습니다.' : '더 높은 정밀도로 번역합니다.');
+    let action='start', text=partial ? '이어받기' : phase==='failed' ? '다시 받기' : '다운로드';
+    let secondary=partial || active ? 'cancel' : '';
+    if (phase==='installed') {
+      action='delete'; text='삭제';
+    } else if (active) {
+      action='pause'; text='일시정지';
+    }
+    if (pending) {
+      label=pending==='confirmDelete' ? format+' 모델을 기기에서 삭제할까요?' : '데이터 요금이 부과될 수 있습니다. 계속할까요?';
+      action=pending;
+      text=pending==='confirmDelete' ? '삭제 확인' : '계속 받기';
+      secondary='dismiss';
+    }
+    row.querySelector('p').textContent=label;
+    function button(selector,op,title) {
+      const btn=row.querySelector(selector);
+      btn.hidden=!op || waiting;
+      btn.disabled=editing || changingModel || !op || !!(transfers.active && !active);
+      btn.dataset.action=op;
+      btn.textContent=title;
+      btn.setAttribute('aria-label',format+' '+title);
+    }
+    button('.mainAction',action,text);
+    button('.secondary',secondary,'취소');
+    const bar=row.querySelector('progress');
+    const detail=row.querySelector('.transfer');
+    bar.hidden=detail.hidden=!(partial || active);
+    bar.max=total;
+    bar.value=bytes;
+    const speed=phase==='running' && sample?.speed>0 ? ' · '+sample.speed.toFixed(1)+' MB/s' : '';
+    detail.textContent=(bytes/1e6).toFixed(0)+' / '+(total/1e6).toFixed(0)+' MB'+speed;
+  }
+}
+async function updateDownloads(action='status',format='',allowMetered=false) {
+  if (changingModel) return;
+  const ticket=++transferRequest;
+  clearTimeout(poll);
+  if (action!=='status') {
+    changingModel=true;
+    confirmation=null;
+    renderDownloads();
+  }
+  try {
+    const result=await request('downloads',{action,format,allowMetered});
+    if (ticket!==transferRequest) return;
+    $('modelError').hidden=true;
+    if (result.metered) {
+      confirmation={format,action:'metered'};
+      return;
+    }
+    const now=performance.now(), active=result.active, bytes=result.items[active]?.bytes;
+    if (!active) sample=null;
+    else if (sample?.format!==active || now-sample.time>=950) {
+      const speed=sample?.format===active ? (bytes-sample.bytes)/(now-sample.time)/1000 : 0;
+      sample={format:active,time:now,bytes,speed};
+    }
+    const oldPath=localPath(config.engine);
+    transfers=result;
+    if (!busy && formats.includes(config.engine) && (!oldPath || oldPath!==localPath(config.engine))) display();
+  } catch(e) {
+    $('modelError').hidden=false;
+    $('modelError').textContent=e.message;
+  } finally {
+    if (ticket===transferRequest) {
+      changingModel=false;
+      renderDownloads();
+      if (transfers.active) poll=setTimeout(()=>updateDownloads(),600);
+    }
+  }
+}
+$('downloads').onclick = e => {
+  const btn=e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  const format=btn.closest('.model').id, op=btn.dataset.action;
+  if (op==='delete' || op==='dismiss') {
+    confirmation=op==='delete' ? {format,action:'confirmDelete'} : null;
+    renderDownloads();
+  } else if (op==='confirmDelete') updateDownloads('delete',format);
+  else if (op==='metered') updateDownloads('start',format,true);
+  else updateDownloads(op,format);
+};
 function setModels(family, ids, selected, emptyLabel) {
   const select = $(family);
   select.replaceChildren();
@@ -482,14 +624,18 @@ for (const id of Object.keys(keys)) {
 }
 function openSettings(focus) {
   draft = {catalog:{}};
-  for (const format of formats) draft[format] = config[format];
   for (const id of Object.keys(keys)) markDeletion(id,false);
   $('instructions').value = config.instructions;
-  paths();
+  confirmation=null;
+  renderDownloads();
+  updateDownloads();
   status('',false,'saveStatus');
   $('settings').showModal();
   document.querySelector('.settingsBody').scrollTop = 0;
-  if (focus) focus.focus();
+  if (focus) {
+    focus.focus({preventScroll:true});
+    (focus.closest('.model') ? $('localModels') : focus).scrollIntoView({block:'nearest'});
+  }
 }
 $('settingsButton').onclick = () => openSettings();
 $('instructionHint').onclick = () => openSettings($('instructions'));
@@ -506,6 +652,7 @@ function editingState(value) {
   editing = value;
   for (const element of $('prefs').elements) element.disabled = value;
   if (!value) {
+    renderDownloads();
     for (const provider of Object.keys(keys)) {
       const input = $(provider);
       $('load-'+provider).disabled = !!lookups[provider]?.pending || input.readOnly ||
@@ -515,20 +662,6 @@ function editingState(value) {
   }
 }
 $('settings').oncancel = e => { if (editing) e.preventDefault(); };
-for (const btn of document.querySelectorAll('[data-pick]')) {
-  btn.onclick = async () => {
-    const format = btn.dataset.pick;
-    editingState(true);
-    status('모델 파일을 가져오는 중입니다.',false,'saveStatus');
-    try {
-      const result = await request('pick', format);
-      if (result.path) draft[format] = result.path;
-      paths();
-      status(result.path ? '설정을 저장하면 파일이 연결됩니다.' : '',false,'saveStatus');
-    } catch (e) { status(e.message,true,'saveStatus'); }
-    finally { editingState(false); btn.focus(); }
-  };
-}
 $('prefs').onsubmit = async e => {
   e.preventDefault();
   if (editing) return;
@@ -567,8 +700,9 @@ $('translate').onclick = async () => {
   const name = config.engine;
   const data = {text:$('source').value, target:config.target, instructions:config.instructions};
   if (formats.includes(name)) {
-    if (!config[name]) return openSettings(document.querySelector('[data-pick="'+name+'"]'));
-    Object.assign(data, {engine:'local',model:name,path:config[name]});
+    const path=localPath(name);
+    if (!path) return openSettings($(name).querySelector('.mainAction'));
+    Object.assign(data, {engine:'local',model:name,path});
   } else {
     const credential = name === 'gpt' ? 'openai' : 'google';
     if (!config[keys[credential]]) return openSettings($(credential));
@@ -612,8 +746,9 @@ $('copy').onclick = async () => {
   } catch (e) { status(e.message,true); }
 };
 controls();
-request('load').then(saved => {
+request('load').then(async saved => {
   Object.assign(config,saved);
+  await updateDownloads();
   canPersist = true;
   busy = false;
   display();

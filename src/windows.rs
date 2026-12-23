@@ -85,6 +85,17 @@ fn read_settings(file: &std::path::Path) -> Result<Value> {
 
 fn public_settings(mut settings: Value) -> Value {
     let fields = settings.as_object_mut().unwrap();
+    // Keep v0.0.4 links when their original GGUF is still present. They are
+    // never targets for the download manager's delete action.
+    for format in ["Q4_K_M", "Q8_0"] {
+        if fields
+            .get(format)
+            .and_then(Value::as_str)
+            .is_some_and(|path| !std::path::Path::new(path).is_file())
+        {
+            fields.remove(format);
+        }
+    }
     for (key, flag) in [("openai", "hasOpenAI"), ("google", "hasGoogle")] {
         let present = fields
             .remove(key)
@@ -128,12 +139,11 @@ fn dispatch(msg: &Value) -> Result<Value> {
             };
             Ok(lumi::model_list(provider, &key))
         }
-        "pick" => {
-            let picked = rfd::FileDialog::new()
-                .add_filter("GGUF", &["gguf"])
-                .pick_file();
-            Ok(json!({"path":picked}))
-        }
+        "downloads" => Ok(lumi::downloads(
+            &settings_path()?.with_file_name("models"),
+            msg["data"]["action"].as_str().unwrap_or_default(),
+            msg["data"]["format"].as_str().unwrap_or_default(),
+        )),
         "translate" => {
             let mut data = msg["data"].clone();
             let key = match data["engine"].as_str() {

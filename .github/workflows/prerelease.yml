@@ -30,12 +30,29 @@ jobs:
           grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
           grep -Fq ">v$version<" ui/index.html
           grep -Fqx "## v$version" UPDATE.md
-          for file in windows android settings; do
+          for file in windows android settings windows-downloads android-downloads windows-progress android-progress; do
             image="docs/updates/$version/$file.png"
             test -s "$image"
             grep -Fq "$image" UPDATE.md
           done
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  models:
+    needs: update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile CPU inference library
+        run: |
+          cmake -S native -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/linux --target lumi_inference --parallel 4
+      - name: Download both official GGUFs, verify SHA-256 and translate offline
+        env:
+          LUMI_TEST_LIBRARY: build/linux/liblumi_inference.so
+        run: cargo test --locked --release --test huggingface -- --ignored --nocapture
 
   windows:
     needs: update
@@ -181,7 +198,11 @@ jobs:
         with:
           name: android
       - name: Prepare emulator and image checks
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh release download v0.0.4 -p 'Lumi-0.0.4-android-arm64.apk' -D baseline
+          echo '444c53c7360b738266f6dbebe030d527f5477c605e25e23680afdfacc6bba0d3  baseline/Lumi-0.0.4-android-arm64.apk' | sha256sum -c -
           sudo chown "$USER" /dev/kvm
           python3 -m pip install --quiet Pillow
       - name: Verify signed APK screenshots on Android 15
@@ -202,7 +223,7 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
-    needs: [update, windows, sign, capture]
+    needs: [update, windows, sign, capture, models]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -223,9 +244,9 @@ jobs:
           cat > notes.md <<EOF
           [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
 
-          API 키를 입력하면 GPT 또는 Gemini·Gemma 모델 목록을 불러옵니다. 원하는 모델을 선택하고 설정을 저장하세요.
+          설정에서 Hy-MT3 1.8B의 Q4_K_M(약 1.35 GB) 또는 Q8_0(약 1.91 GB)을 선택해 Hugging Face에서 직접 다운로드하세요. 중간에 멈춰도 이어받을 수 있습니다. 파일 검사가 끝나면 API 키 없이 오프라인으로 번역할 수 있습니다.
 
-          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4부터 고정 인증서로 서명합니다. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침, 원본 GGUF 파일을 따로 보관하세요.
+          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64는 v0.0.4 위에 설치하세요. v0.0.3 이하에서 옮길 때는 한 번 삭제 후 재설치해야 합니다. 삭제 전에 API 키와 번역 지침을 따로 보관하세요.
           EOF
           gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "Lumi Game Translator $VERSION" \
             --notes-file notes.md \

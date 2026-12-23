@@ -1,5 +1,41 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.5
+
+### 설정에서 바로 받는 로컬 모델
+
+- **번역 모델**에서 Hy-MT3를 선택하고 **모델 받기**를 누르세요. 설정에서 Q4_K_M(약 1.35 GB) 또는 Q8_0(약 1.91 GB)을 선택하면 Tencent의 Hugging Face 저장소에서 내려받습니다.
+- 다운로드가 끝나면 파일 크기와 SHA-256을 확인하고 모델을 자동으로 연결합니다. 별도로 설정을 저장할 필요가 없습니다. 이후에는 인터넷이나 API 키 없이 번역할 수 있습니다.
+- 다운로드한 용량, 진행률, 속도를 표시합니다. **일시정지**한 파일은 재실행 후에도 **이어받기**로 마저 받을 수 있습니다. **취소**하면 임시 파일을 지웁니다.
+- Android에서는 데이터 요금이 발생할 수 있는 연결에서 다운로드 전에 확인합니다. 다른 앱으로 전환해도 다운로드를 계속합니다.
+- v0.0.4에서 연결한 모델은 그대로 사용할 수 있습니다. Android는 앱을 삭제하지 말고 기존 버전 위에 설치하세요.
+
+![Windows 모델 설치 및 삭제](docs/updates/0.0.5/windows-downloads.png)
+
+![Windows 다운로드 진행률과 일시정지](docs/updates/0.0.5/windows-progress.png)
+
+![Android 모델 설치 및 삭제](docs/updates/0.0.5/android-downloads.png)
+
+![Android 다운로드 진행률과 일시정지](docs/updates/0.0.5/android-progress.png)
+
+### 번역 화면과 설정
+
+![Windows 번역 화면](docs/updates/0.0.5/windows.png)
+
+![Windows 번역 설정](docs/updates/0.0.5/settings.png)
+
+![Windows GPT 모델 목록](docs/updates/0.0.5/windows-models.png)
+
+![Android 세로 화면](docs/updates/0.0.5/android.png)
+
+![Android 가로 화면](docs/updates/0.0.5/android-landscape.png)
+
+![Android 번역 설정](docs/updates/0.0.5/android-settings.png)
+
+![Android Google 모델 목록](docs/updates/0.0.5/android-models.png)
+
+앱에 포함된 화면을 Chromium에서 캡처했습니다. 대사와 모델 목록은 예시이며 다운로드 진행률은 테스트용 값입니다.
+
 ## v0.0.4
 
 ### API 키로 모델 불러오기

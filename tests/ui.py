@@ -15,7 +15,7 @@ instructions = '대사는 자연스러운 존댓말로 번역하세요.\nMoonsto
 
 def capture(page, name):
     if shots:
-        page.screenshot(path=Path(shots) / (name + '.png'), scale='css')
+        page.screenshot(path=Path(shots) / (name + '.png'), scale='css', animations='disabled')
 
 
 def test_page(browser, platform, width, height):
@@ -51,7 +51,43 @@ def test_page(browser, platform, width, height):
             else response = {gemini:['gemini-2.5-flash','gemini-2.5-pro'],gemma:['gemma-3-27b-it','gemma-3-12b-it']};
           } else if (op === 'translate') {
             response = {text:window.testText || '문을 여세요. <b>test</b>'};
-          } else if (op === 'pick') response = {path:data+'.gguf'};
+          } else if (op === 'downloads') {
+            const state = JSON.parse(localStorage.getItem('transfers') || 'null') ||
+              {active:null,items:{
+                Q4_K_M:{phase:'missing',bytes:0,total:1348432160},
+                Q8_0:{phase:'missing',bytes:0,total:1908528448}
+              }};
+            const {action,format} = data;
+            const item = state.items[format];
+            if (action === 'start' && window.metered && !data.allowMetered) {
+              setTimeout(()=>receive(id,{metered:true}),10);
+              return;
+            }
+            if (action === 'start') {
+              if (window.failDownload) {
+                item.phase='failed';
+                item.message='저장 공간이 부족합니다.';
+              } else if (window.holdDownload) {
+                state.active=format;
+                item.phase='running';
+                item.bytes=Math.ceil(item.total*0.6);
+              } else {
+                state.active=null;
+                item.phase='installed';
+                item.bytes=0;
+                item.path=format+'.gguf';
+              }
+            } else if (action === 'pause') {
+              state.active=null;
+              item.phase='paused';
+            } else if (action === 'cancel' || action === 'delete') {
+              state.active=null;
+              Object.assign(item,{phase:'missing',path:null,bytes:0});
+            }
+            if (item && item.phase!=='failed') item.message=null;
+            localStorage.setItem('transfers',JSON.stringify(state));
+            response=state;
+          }
           setTimeout(() => receive(id, response), 10);
         }};
     """)
@@ -71,6 +107,14 @@ def test_page(browser, platform, width, height):
             assert right['y'] + right['height'] <= page.viewport_size['height']+1
 
     layout()
+    page.select_option('#engine','Q4_K_M')
+    assert page.is_enabled('#translate')
+    page.click('#translate')
+    page.wait_for_selector('#Q4_K_M .mainAction:enabled')
+    assert page.locator('#Q4_K_M .mainAction').inner_text() == '다운로드'
+    assert page.evaluate("document.querySelector('.settingsBody').scrollWidth <= document.querySelector('.settingsBody').clientWidth")
+    page.click('#close')
+    page.select_option('#engine','gpt')
     page.fill('#source', 'Open the door.')
     page.press('#source', 'Control+Enter')
     page.wait_for_selector('dialog[open]')
@@ -93,15 +137,64 @@ def test_page(browser, platform, width, height):
     if width == 1040:
         page.evaluate('window.late()')
         assert page.input_value('#gpt') == choices['gpt']
+    page.evaluate('window.holdDownload=true')
+    if mobile:
+        page.evaluate('window.metered=true')
+        page.click('#Q4_K_M .mainAction')
+        page.wait_for_selector('#Q4_K_M [data-action=metered]')
+        page.click('#Q4_K_M .secondary')
+        page.wait_for_selector('#Q4_K_M [data-action=start]')
+        page.click('#Q4_K_M .mainAction')
+        page.wait_for_selector('#Q4_K_M [data-action=metered]')
+        page.evaluate('window.metered=false')
+    page.click('#Q4_K_M .mainAction')
+    page.wait_for_selector('#Q4_K_M [data-action=pause]:enabled')
+    assert page.is_disabled('#Q8_0 .mainAction')
+    assert '60%' in page.inner_text('#Q4_K_M')
+    page.click('#Q4_K_M .mainAction')
+    page.wait_for_selector('#Q4_K_M[data-phase=paused]')
+    page.click('#Q4_K_M .secondary')
+    page.wait_for_selector('#Q4_K_M[data-phase=missing]')
+    page.evaluate('window.failDownload=true')
+    page.click('#Q4_K_M .mainAction')
+    page.wait_for_selector('#Q4_K_M[data-phase=failed]')
+    assert '저장 공간' in page.inner_text('#Q4_K_M')
+    page.evaluate('window.failDownload=false')
+    page.click('#Q4_K_M .mainAction')
+    page.wait_for_selector('#Q4_K_M[data-phase=running]')
+    page.click('#Q4_K_M .mainAction')
+    page.wait_for_selector('#Q4_K_M[data-phase=paused]')
+    page.evaluate('window.holdDownload=false')
     for model in ['Q4_K_M','Q8_0']:
-        page.click(f'[data-pick="{model}"]')
-        page.wait_for_selector(f'text="{model}.gguf"')
+        page.click(f'#{model} .mainAction')
+        page.wait_for_selector(f'#{model}[data-phase=installed]')
+    page.click('#Q8_0 .mainAction')
+    page.click('#Q8_0 .secondary')
+    assert page.is_visible('#Q8_0 [data-action=delete]')
+    page.click('#Q8_0 .mainAction')
+    page.click('#Q8_0 [data-action=confirmDelete]')
+    page.wait_for_selector('#Q8_0[data-phase=missing]')
+    if width in (1040,375):
+        page.eval_on_selector('#localModels', "el=>el.scrollIntoView({block:'end'})")
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-downloads')
+    page.evaluate('window.holdDownload=true')
+    page.click('#Q8_0 .mainAction')
+    page.wait_for_selector('#Q8_0[data-phase=running]')
+    if width in (1040,375):
+        page.eval_on_selector('#localModels', "el=>el.scrollIntoView({block:'end'})")
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-progress')
+    page.click('#Q8_0 .mainAction')
+    page.wait_for_selector('#Q8_0[data-phase=paused]')
     page.click('button[type=submit]')
     page.wait_for_selector('dialog', state='hidden')
     page.reload()
     page.wait_for_selector('#settingsButton:enabled')
     page.click('#instructionHint')
     assert page.input_value('#instructions') == instructions
+    assert page.is_visible('#Q4_K_M[data-phase=installed]')
+    assert page.is_visible('#Q8_0[data-phase=paused]')
     for service in ('openai','google'):
         assert not page.input_value('#'+service)
         assert page.is_visible('#remove-'+service)
@@ -129,7 +222,9 @@ def test_page(browser, platform, width, height):
         assert field['y'] >= 0 and field['y'] + field['height'] <= save['y']
         assert save['y'] + save['height'] <= 310
         page.set_viewport_size({'width':width,'height':height})
-    page.click('button[type=submit]')
+    page.click('#Q8_0 .mainAction')
+    page.wait_for_selector('#Q8_0[data-phase=installed]')
+    page.click('#close')
     page.wait_for_selector('dialog', state='hidden')
     page.fill('#source', 'Open the door.')
     for model in ['gpt','gemini','gemma','Q4_K_M','Q8_0']:
