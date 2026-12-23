@@ -1,0 +1,94 @@
+name: Lumi prerelease
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v0.0.1']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and build Windows x64
+        shell: pwsh
+        run: |
+          cargo test --locked --lib
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release --bin lumi-translator
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake -S native -B build -A x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --target lumi_inference --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          mkdir dist
+          Copy-Item target/release/lumi-translator.exe dist/LumiGameTranslator.exe
+          Copy-Item build/Release/lumi_inference.dll dist/
+          Copy-Item -Recurse notices dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath Lumi-0.0.1-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Lumi-0.0.1-windows-x64.zip
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build Android ARM64
+        run: |
+          rustup target add aarch64-linux-android
+          sdkmanager 'ndk;27.3.13750724' 'platforms;android-35' 'build-tools;35.0.0'
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+          scripts/android.sh
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk=Lumi-0.0.1-android-arm64.apk
+          "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          export PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 3650 -keystore "$RUNNER_TEMP/lumi.jks" -storepass:env PASS -keypass:env PASS -dname "CN=Lumi 0.0.1 Prerelease"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/lumi.jks" --ks-pass env:PASS --out "$apk" aligned.apk
+          "$tools/apksigner" verify --verbose "$apk"
+          for lib in liblumi.so liblumi_inference.so; do
+            unzip -p "$apk" "lib/arm64-v8a/$lib" > "$lib"
+            readelf -h "$lib" | grep AArch64
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Lumi-0.0.1-android-arm64.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/tags/v0.0.1'
+    needs: [windows, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish v0.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum Lumi-*.zip Lumi-*.apk > SHA256SUMS.txt
+          gh release create v0.0.1 --verify-tag --prerelease --title 'Lumi Game Translator 0.0.1' \
+            --notes 'Windows x64는 ZIP을 풀어 실행하세요. Android 9+ ARM64 APK는 이번 빌드 전용 키로 서명했습니다. GPT 및 Google 모델은 본인 API 키가 필요하고, 로컬 번역에는 Hy-MT3 1.8B GGUF 파일이 필요합니다. 설치 전 README를 확인하세요.' \
+            Lumi-*.zip Lumi-*.apk SHA256SUMS.txt
