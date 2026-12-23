@@ -52,17 +52,31 @@ fn official_models() {
             "::notice::{format} downloaded and verified, {} bytes",
             fs::metadata(&path).unwrap().len()
         );
-        let output = lumi::reply(
-            &json!({"engine":"local","model":format,"path":path,
-            "target":"Korean","text":"Open the door."})
-            .to_string(),
-        );
-        println!("::notice::{format} translation: {output}");
-        assert!(output["text"]
-            .as_str()
-            .unwrap_or_default()
-            .chars()
-            .any(|c| ('가'..='힣').contains(&c)));
+        for (from, to, text) in [
+            ("English", "Korean", "Open the door."),
+            ("Chinese", "Japanese", "请打开门。"),
+            ("Japanese", "English", "ドアを開けてください。"),
+            ("Korean", "Chinese", "문을 열어 주세요."),
+        ] {
+            let output = lumi::reply(
+                &json!({"engine":"local","model":format,"path":path,
+                "sourceLanguage":from,"target":to,"text":text})
+                .to_string(),
+            );
+            println!("::notice::{format} {from} to {to}: {output}");
+            // Check for at least one character in the requested writing system.
+            let result = output["text"].as_str().unwrap_or_default();
+            assert!(
+                result.chars().any(|c| match to {
+                    "Korean" => ('가'..='힣').contains(&c),
+                    "Japanese" => ('ぁ'..='ヿ').contains(&c),
+                    "English" => c.is_ascii_alphabetic(),
+                    "Chinese" => ('一'..='鿿').contains(&c),
+                    _ => false,
+                }),
+                "{output}"
+            );
+        }
         let deleted = lumi::downloads(&dir, "delete", format);
         assert_eq!(deleted["items"][format]["phase"], "missing");
     }

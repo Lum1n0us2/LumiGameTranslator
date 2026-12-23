@@ -42,12 +42,12 @@ if __name__ == '__main__':
     try:
         Path('captures').mkdir(exist_ok=True)
         apk, = Path('.').glob('Lumi-*-android-arm64.apk')
-        baseline = Path('baseline/Lumi-0.0.5-android-arm64.apk')
+        baseline = Path('baseline/Lumi-0.0.6-android-arm64.apk')
         if baseline.is_file():
             adb('install', str(baseline))
         adb('install', '-r', str(apk))
         if baseline.is_file():
-            print('::notice::Installed over the v0.0.5 release without uninstalling')
+            print('::notice::Installed over the v0.0.6 release without uninstalling')
         adb('shell', 'wm', 'size', '1080x2400')
         adb('shell', 'wm', 'density', '420')
         adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')

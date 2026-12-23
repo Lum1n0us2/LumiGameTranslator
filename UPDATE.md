@@ -1,5 +1,66 @@
 # Lumi Game Translator 업데이트 기록
 
+## v0.0.7
+
+### 번역 모델을 별도 메뉴에서 선택
+
+- 화면 위쪽의 **모델**을 누르면 GPT, Gemini, Gemma와 로컬 Hy-MT3의 두 가지 형식이 표시됩니다. 클라우드 모델은 저장해 둔 목록에서 세부 모델까지 고를 수 있습니다.
+- 라임색 테두리로 선택한 모델을 확인하고 **모델 적용**을 누르세요. **닫기**를 누르면 이전 선택을 유지합니다.
+- API 키와 모델별 추론 단계는 **설정 → API 설정**에서 관리합니다. **설정 → 번역 지침**에 저장한 말투와 용어 규칙도 그대로 적용됩니다.
+
+![Windows 번역 모델 메뉴](docs/updates/0.0.7/windows-models.png)
+
+![Android 번역 모델 메뉴](docs/updates/0.0.7/android-models.png)
+
+### 원문 언어와 번역 언어 선택
+
+- 두 목록에서 **중국어, 일본어, 영어, 한국어**를 선택합니다. 첫 실행은 **중국어 → 한국어**입니다. 선택한 언어와 모델은 다음 실행에도 유지됩니다.
+- 가운데 화살표를 누르거나 반대편 언어를 선택하면 번역 방향이 바뀝니다. 입력한 원문은 그대로 두고 이전 번역 결과를 지웁니다.
+- 이전 버전에서 저장한 중국어 간체·번체는 중국어로 통합합니다. 그 외에 이번 목록에서 빠진 번역 언어는 한국어로 설정합니다.
+- Android v0.0.4~v0.0.6 사용자는 기존 앱을 삭제하지 말고 그 위에 설치하세요.
+
+![Windows 원문 언어와 번역 언어 선택](docs/updates/0.0.7/windows.png)
+
+![Android 세로 화면과 언어 전환 버튼](docs/updates/0.0.7/android.png)
+
+![Android 가로 화면과 언어 전환 버튼](docs/updates/0.0.7/android-landscape.png)
+
+<details>
+<summary>API 설정과 번역 지침</summary>
+
+![Windows GPT 설정](docs/updates/0.0.7/settings.png)
+
+![Android GPT 설정](docs/updates/0.0.7/android-settings.png)
+
+![Windows Gemini 설정](docs/updates/0.0.7/windows-gemini.png)
+
+![Android Gemini 설정](docs/updates/0.0.7/android-gemini.png)
+
+![Windows Gemma 설정](docs/updates/0.0.7/windows-gemma.png)
+
+![Android Gemma 설정](docs/updates/0.0.7/android-gemma.png)
+
+![Windows 번역 지침](docs/updates/0.0.7/windows-instructions.png)
+
+![Android 번역 지침](docs/updates/0.0.7/android-instructions.png)
+
+</details>
+
+<details>
+<summary>로컬 모델 설치 및 진행률</summary>
+
+![Windows 로컬 모델 관리](docs/updates/0.0.7/windows-downloads.png)
+
+![Windows 다운로드 진행률](docs/updates/0.0.7/windows-progress.png)
+
+![Android 로컬 모델 관리](docs/updates/0.0.7/android-downloads.png)
+
+![Android 다운로드 진행률](docs/updates/0.0.7/android-progress.png)
+
+</details>
+
+앱에 내장되는 화면을 Chromium에서 캡처했습니다. 예시 대사와 번역, 테스트용 모델 목록, 모의 다운로드 상태를 사용했습니다.
+
 ## v0.0.6
 
 ### API 설정과 번역 지침을 두 탭으로 분리

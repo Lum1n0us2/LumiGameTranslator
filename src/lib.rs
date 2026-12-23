@@ -22,6 +22,8 @@ enum Engine {
 struct Request {
     engine: Engine,
     text: String,
+    #[serde(rename = "sourceLanguage")]
+    source_language: String,
     target: String,
     #[serde(default)]
     instructions: String,
@@ -37,30 +39,22 @@ struct Request {
 
 type Result<T> = std::result::Result<T, &'static str>;
 
+const LANGUAGES: [&str; 4] = ["Chinese", "Japanese", "English", "Korean"];
+
 fn prompt(r: &Request) -> Result<String> {
     if r.text.trim().is_empty() || r.text.chars().count() > 4000 || r.text.contains('\0') {
         return Err("원문을 1~4,000자로 입력하세요.");
     }
-    if !matches!(
-        r.target.as_str(),
-        "Korean"
-            | "English"
-            | "Japanese"
-            | "Simplified Chinese"
-            | "Traditional Chinese"
-            | "Spanish"
-            | "French"
-            | "German"
-            | "Vietnamese"
-            | "Russian"
-            | "Portuguese"
-    ) {
-        return Err("번역할 언어를 다시 선택하세요.");
+    if !LANGUAGES.contains(&r.source_language.as_str()) || !LANGUAGES.contains(&r.target.as_str()) {
+        return Err("원문 언어와 번역 언어를 확인하세요.");
+    }
+    if r.source_language == r.target {
+        return Err("원문 언어와 번역 언어를 다르게 선택하세요.");
     }
     if r.instructions.chars().count() > 1500 || r.instructions.contains('\0') {
         return Err("번역 지침은 1,500자 이내로 입력하세요.");
     }
-    let mut task = format!("Translate the following text into {}. Note that you should only output the translated result without any additional explanation.", r.target);
+    let mut task = format!("Translate the following text from {} into {}. Note that you should only output the translated result without any additional explanation.", r.source_language, r.target);
     let instructions = r.instructions.trim();
     if !instructions.is_empty() {
         task.push_str("\n\n[Translation instructions]\n");
@@ -326,7 +320,28 @@ pub extern "system" fn Java_dev_lumi_translator_MainActivity_translate(
 mod tests {
     use super::*;
     fn request(engine: &str, model: &str) -> Request {
-        serde_json::from_value(json!({"engine":engine,"model":model,"text":"Hello\nworld","target":"Korean","key":"sample"})).unwrap()
+        serde_json::from_value(json!({"engine":engine,"model":model,"text":"Hello\nworld","sourceLanguage":"English","target":"Korean","key":"sample"})).unwrap()
+    }
+    #[test]
+    fn language_directions_and_invalid_pairs() {
+        let mut r = request("gpt", "gpt-5-mini");
+        for from in LANGUAGES {
+            for to in LANGUAGES {
+                r.source_language = from.into();
+                r.target = to.into();
+                if from == to {
+                    assert!(prompt(&r).is_err());
+                } else {
+                    let input = prompt(&r).unwrap();
+                    assert!(input.contains(&format!("from {from} into {to}.")));
+                }
+            }
+        }
+        for (from, to) in [("auto", "Korean"), ("Japanese", "Spanish"), ("", "English")] {
+            r.source_language = from.into();
+            r.target = to.into();
+            assert!(prompt(&r).is_err());
+        }
     }
     #[test]
     fn openai_responses() {
@@ -427,6 +442,7 @@ mod tests {
         ] {
             let mut r = request(engine, id);
             let plain = prompt(&r).unwrap();
+            assert!(plain.contains("from English into Korean."));
             r.instructions = "  \n".into();
             assert_eq!(plain, prompt(&r).unwrap());
             r.instructions = "존댓말로 번역하세요.\n아이템 이름은 유지하세요.".into();
@@ -463,7 +479,7 @@ mod tests {
         for format in ["Q4_K_M", "Q8_0"] {
             assert!(api_call(&request("local", format), "hi").is_err());
             let msg = reply(
-                &json!({"engine":"local","model":format,"text":"hi","target":"Korean"}).to_string(),
+                &json!({"engine":"local","model":format,"text":"hi","sourceLanguage":"English","target":"Korean"}).to_string(),
             );
             assert!(msg["error"].as_str().unwrap().contains("GGUF"));
         }

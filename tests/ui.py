@@ -114,15 +114,46 @@ def test_page(browser, platform, width, height):
             assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1")
             assert right['y'] + right['height'] <= page.viewport_size['height']+1
 
+    def choose_model(family):
+        page.click('#modelButton')
+        page.check(f'#modelMenu [value="{family}"]')
+        assert page.evaluate("""() => {
+            const marked=[...document.querySelectorAll('.engineRow')].filter(row=>
+                getComputedStyle(row).borderTopColor!=='rgba(0, 0, 0, 0)');
+            return marked.length===1 && !!marked[0].querySelector('input:checked');
+        }""")
+        page.click('#applyModel')
+        page.wait_for_selector('#modelMenu',state='hidden')
+        assert page.evaluate("JSON.parse(localStorage.settings).engine")==family
+
+    def direction():
+        return page.input_value('#sourceLanguage'),page.input_value('#target')
+
     layout()
-    page.select_option('#engine','Q4_K_M')
+    for field in ['#sourceLanguage','#target']:
+        assert page.locator(field+' option').all_text_contents()==['중국어','일본어','영어','한국어']
+    assert direction()==('Chinese','Korean')
+    page.select_option('#target','Japanese')
+    page.click('#swapLanguages')
+    assert direction()==('Japanese','Chinese')
+    page.select_option('#sourceLanguage','Chinese')
+    assert direction()==('Chinese','Japanese')
+    page.select_option('#target','Chinese')
+    assert direction()==('Japanese','Chinese')
+    page.select_option('#sourceLanguage','English')
+    page.select_option('#target','Korean')
+    page.reload()
+    page.wait_for_selector('#modelButton:enabled')
+    assert direction()==('English','Korean')
+    assert page.is_hidden('#modelMenu')
+    choose_model('Q4_K_M')
     assert page.is_enabled('#translate')
     page.click('#translate')
     page.wait_for_selector('#Q4_K_M .mainAction:enabled')
     assert page.locator('#Q4_K_M .mainAction').inner_text() == '다운로드'
     assert page.evaluate("document.querySelector('.settingsBody').scrollWidth <= document.querySelector('.settingsBody').clientWidth")
     page.click('#close')
-    page.select_option('#engine','gpt')
+    choose_model('gpt')
     page.fill('#source', 'Open the door.')
     page.press('#source', 'Control+Enter')
     page.wait_for_selector('dialog[open]')
@@ -237,7 +268,7 @@ def test_page(browser, platform, width, height):
     page.click('#Q8_0 .mainAction')
     page.wait_for_selector('#Q8_0[data-phase=paused]')
     page.click('button[type=submit]')
-    page.wait_for_selector('dialog', state='hidden')
+    page.wait_for_selector('#settings', state='hidden')
     page.reload()
     page.wait_for_selector('#settingsButton:enabled')
     page.click('#instructionHint')
@@ -282,13 +313,39 @@ def test_page(browser, platform, width, height):
     page.click('#Q8_0 .mainAction')
     page.wait_for_selector('#Q8_0[data-phase=installed]')
     page.click('#close')
-    page.wait_for_selector('dialog', state='hidden')
+    page.wait_for_selector('#settings', state='hidden')
+    page.click('#modelButton')
+    assert page.is_checked('#modelMenu [value="gpt"]')
+    assert page.inner_text('#info-Q4_K_M')==page.inner_text('#info-Q8_0')=='설치 완료'
+    assert page.evaluate("document.querySelector('#modelMenu').scrollWidth <= document.querySelector('#modelMenu').clientWidth")
+    for family,selected in choices.items():
+        assert page.input_value('#pick-'+family)==selected
+    if width in (1040,375):
+        page.evaluate('document.activeElement.blur()')
+        capture(page,platform+'-models')
+    page.select_option('#pick-gemini','gemini-3-flash-preview')
+    assert page.is_checked('#modelMenu [value="gemini"]')
+    page.click('#closeModels')
+    assert page.inner_text('#modelInfo')==choices['gpt']
+    page.click('#modelButton')
+    assert page.input_value('#pick-gemini')==choices['gemini']
+    page.select_option('#pick-gpt','gpt-5-mini')
+    page.click('#applyModel')
+    page.wait_for_selector('#modelMenu',state='hidden')
+    page.reload()
+    page.wait_for_selector('#modelButton:enabled')
+    assert page.inner_text('#modelInfo')=='gpt-5-mini'
+    page.click('#modelButton')
+    page.select_option('#pick-gpt',choices['gpt'])
+    page.click('#applyModel')
+    page.wait_for_selector('#modelMenu',state='hidden')
     page.fill('#source', 'Open the door.')
     for model in ['gpt','gemini','gemma','Q4_K_M','Q8_0']:
-        page.select_option('#engine',model)
+        choose_model(model)
         page.press('#source','Control+Enter')
         page.wait_for_selector('#copy:enabled')
         data = page.evaluate("calls.filter(c=>c.op==='translate').at(-1).data")
+        assert (data['sourceLanguage'],data['target'])==direction()==('English','Korean')
         assert data['instructions'] == instructions
         assert 'key' not in data
         if model.startswith('Q'):
@@ -299,9 +356,15 @@ def test_page(browser, platform, width, height):
             assert data['engine'] == model and data['model'] == choices[model]
         assert page.inner_text('#output') == '문을 여세요. <b>test</b>'
         assert not page.query_selector('#output b')
+    page.click('#swapLanguages')
+    assert not page.inner_text('#output') and page.input_value('#source')=='Open the door.'
+    assert direction()==('Korean','English')
+    page.click('#swapLanguages')
+    page.click('#translate')
+    page.wait_for_selector('#copy:enabled')
     if width in (1040, 375, 850):
         page.evaluate('text => window.testText = text',translated)
-        page.select_option('#engine','gpt')
+        choose_model('gpt')
         page.fill('#source',example)
         page.click('#translate')
         page.wait_for_selector('#copy:enabled')
@@ -327,12 +390,12 @@ def test_page(browser, platform, width, height):
     layout()
     page.click('#clear')
     assert page.is_disabled('#copy') and page.is_disabled('#translate')
-    page.select_option('#engine','gpt')
+    choose_model('gpt')
     page.click('#settingsButton')
     slider(0)
     page.click('#remove-openai')
     page.keyboard.press('Escape')
-    page.wait_for_selector('dialog',state='hidden')
+    page.wait_for_selector('#settings',state='hidden')
     page.click('#settingsButton')
     assert not page.evaluate('document.querySelector("#openai").readOnly')
     page.wait_for_selector('#effort:visible')
@@ -341,7 +404,7 @@ def test_page(browser, platform, width, height):
     page.click('#instructionsTab')
     page.fill('#instructions','')
     page.click('button[type=submit]')
-    page.wait_for_selector('dialog', state='hidden')
+    page.wait_for_selector('#settings', state='hidden')
     page.reload()
     page.wait_for_selector('#settingsButton:enabled')
     assert page.is_hidden('#instructionHint')
@@ -351,6 +414,21 @@ def test_page(browser, platform, width, height):
     switch('gemini')
     assert page.is_visible('#remove-google')
     assert page.is_disabled('#gpt') and not page.input_value('#gpt')
+    if width==1040:
+        page.click('#close')
+        for previous,expected in [('Simplified Chinese',('Korean','Chinese')),
+                                  ('Traditional Chinese',('Korean','Chinese')),
+                                  ('French',('Chinese','Korean')),
+                                  ('English',('Chinese','English'))]:
+            page.evaluate('''target=>{
+                const settings=JSON.parse(localStorage.settings);
+                delete settings.sourceLanguage;
+                settings.target=target;
+                localStorage.settings=JSON.stringify(settings);
+            }''',previous)
+            page.reload()
+            page.wait_for_selector('#modelButton:enabled')
+            assert direction()==expected
     assert not errors, errors
     print(platform,width,'passed',flush=True)
     page.close()

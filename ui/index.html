@@ -41,9 +41,12 @@ h1{margin:0;font:bold italic 32px/1 Arial,sans-serif;letter-spacing:-2px;color:v
 .ghost{background:transparent;color:var(--ux-ink-2);padding:0 10px}
 .options{gap:4px}
 #theme{font-size:13px}
-#settingsButton{display:flex;align-items:center;gap:8px}
-#settingsButton svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 20px}
+.options button[aria-haspopup]{display:flex;align-items:center;justify-content:center;gap:7px}
+.options svg,#swapLanguages svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:end;gap:12px;margin:0 0 20px}
+#swapLanguages{display:grid;place-items:center;padding:0;min-height:46px;background:transparent;color:var(--ux-accent)}
+#swapLanguages svg{width:22px;height:22px}
+#swapLanguages:hover:enabled{background:var(--ux-surface-2)}
 .workspace{display:flex;flex-direction:column;flex:1}
 .workspace .editor{min-width:0}
 :root[data-platform=windows] .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;column-gap:16px}
@@ -90,6 +93,18 @@ footer>div{display:flex;align-items:center;min-width:0}
 #instructionHint{flex:none}
 footer span:last-child{flex:none}
 dialog{color:var(--ux-ink);background:var(--ux-page);border:1px solid var(--ux-line);border-radius:14px;width:min(520px,96vw);padding:20px 24px;max-height:94vh;max-height:94dvh}
+#modelMenu{width:min(476px,94vw)}
+#modelMenu h3{font-size:14px;margin:20px 0 6px;color:var(--ux-ink-2)}
+.engineRow{display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;border:1px solid transparent;border-radius:8px;background:var(--ux-surface)}
+.engineRow:has(input:checked){border-color:var(--ux-accent)}
+.engineRow label{display:flex;align-items:center;gap:10px;min-height:46px;flex:none;width:106px;cursor:pointer;font-size:15px;color:var(--ux-ink)}
+.engineRow input{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--ux-accent);cursor:pointer}
+.engineRow select{margin:0;font-size:14px;padding:0 6px;min-height:44px;text-overflow:ellipsis}
+#modelMenu label.engineRow{justify-content:space-between;min-height:56px;cursor:pointer}
+.engineRow span{display:flex;align-items:center;gap:10px;color:var(--ux-ink);font:600 15px var(--mono)}
+.engineRow small{margin:0;text-align:right;color:var(--ux-muted);font-weight:400}
+#modelMenu .actions{margin-top:20px;gap:10px;padding-bottom:0}
+#modelNotice{margin:0;color:var(--error);font-size:13px}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 dialog h2{font-size:22px;margin:0}
 .settingsTabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--ux-line);margin:4px 0 0}
@@ -181,9 +196,12 @@ fieldset{min-inline-size:0}
   h1{font-size:26px}
   .brand{gap:7px}
   .brand span{font-size:10px;max-width:76px}
-  .options{gap:0}
-  #settingsButton,.ghost{padding:0 8px}
-  .tools{gap:10px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-bottom:12px}
+  .options{gap:4px}
+  .options button[aria-haspopup],.ghost{gap:5px;padding:0 8px}
+  .tools{gap:4px;margin-bottom:12px}
+  .engineRow{padding:6px 8px;gap:4px}
+  .engineRow label{gap:6px;width:84px;font-size:14px}
+  .engineRow select{font-size:13px;padding:0 3px}
   select{font-size:14px;padding:8px 5px}
   .editor{min-height:176px;padding:5px 13px 10px}
   textarea,.u008-code{font-size:17px}
@@ -194,7 +212,19 @@ fieldset{min-inline-size:0}
   dialog{padding:15px}
   .actions{padding:6px 0 0}
 }
-@media(max-width:405px){.brand span{display:none}}
+@media(max-width:490px){.brand span{display:none}}
+@media(max-width:355px){
+  .options svg{display:none}
+  .options button[aria-haspopup]{min-width:46px}
+  .engineRow label{width:78px;font-size:13px}
+  .engineRow{padding:5px}
+  .engineRow select{font-size:12px}
+}
+@media(max-height:650px){
+  #modelMenu h3{margin-top:10px}
+  #modelMenu .actions{margin-top:10px}
+  #modelMenu .engineRow{padding-block:3px}
+}
 .brand svg{width:36px;height:36px;flex:none}
 :root[data-platform=android] main{height:100vh;height:100dvh;min-height:0;padding:0 clamp(10px,3.5vw,32px) 10px}
 :root[data-platform=android] .brand{gap:8px}
@@ -225,7 +255,9 @@ fieldset{min-inline-size:0}
   :root[data-platform=android] main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(252px,1fr) auto;column-gap:14px;padding:0 12px 4px}
   :root[data-platform=android] header{gap:8px;min-height:52px}
   :root[data-platform=android] .brand span,:root[data-platform=android] h1{display:none}
-  :root[data-platform=android] .tools{margin:0;gap:8px;align-items:center}
+  :root[data-platform=android] .tools{margin:0;gap:4px;align-items:center}
+  :root[data-platform=android] .options button[aria-haspopup]{padding:0 7px}
+  :root[data-platform=android] #swapLanguages{min-height:44px}
   :root[data-platform=android] .tools label{font-size:0}
   :root[data-platform=android] .tools select{margin:0;font-size:14px;padding:6px}
   :root[data-platform=android] .workspace,:root[data-platform=android] footer{grid-column:1/-1}
@@ -268,24 +300,16 @@ fieldset{min-inline-size:0}
   </div>
   <div class="options">
     <button class="ghost" id="theme">밝게</button>
+    <button id="modelButton" aria-haspopup="dialog" aria-controls="modelMenu" aria-label="번역 모델"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 6 8-4 8 4-8 4-8-4Zm0 4 8 4 8-4M2 14l8 4 8-4"/></svg>모델</button>
     <button id="settingsButton" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 6h4m5 0h9M1 14h9m5 0h4"/><circle cx="7.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>설정</button>
   </div>
 </header>
 <div class="tools">
-  <label>번역 모델
-    <select id="engine">
-      <option value="gpt">GPT</option><option value="gemini">Gemini</option><option value="gemma">Gemma</option>
-      <option value="Q4_K_M">Hy-MT3 · Q4_K_M</option><option value="Q8_0">Hy-MT3 · Q8_0</option>
-    </select>
-  </label>
-  <label>번역할 언어
-    <select id="target">
-      <option value="Korean">한국어</option><option value="English">영어</option><option value="Japanese">일본어</option>
-      <option value="Simplified Chinese">중국어 간체</option><option value="Traditional Chinese">중국어 번체</option>
-      <option value="Spanish">스페인어</option><option value="French">프랑스어</option><option value="German">독일어</option>
-      <option value="Vietnamese">베트남어</option><option value="Russian">러시아어</option><option value="Portuguese">포르투갈어</option>
-    </select>
-  </label>
+  <label>원문 언어<select id="sourceLanguage"></select></label>
+  <button id="swapLanguages" aria-label="원문 언어와 번역 언어 바꾸기" title="번역 방향 바꾸기">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>
+  </button>
+  <label>번역 언어<select id="target"></select></label>
 </div>
 <div class="workspace">
 <section class="editor" id="inputBox">
@@ -311,7 +335,7 @@ fieldset{min-inline-size:0}
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
 </div>
-<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.6</span></footer>
+<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.7</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
@@ -379,6 +403,31 @@ fieldset{min-inline-size:0}
     <div class="actions"><p id="saveStatus" role="status"></p><div class="row"><button class="primary" type="submit">설정 저장</button></div></div>
   </form>
 </dialog>
+<dialog id="modelMenu" aria-labelledby="modelTitle">
+  <div class="row between"><h2 id="modelTitle">번역 모델</h2><button id="closeModels" class="ghost">닫기</button></div>
+  <div role="radiogroup" aria-labelledby="modelTitle">
+    <h3>클라우드</h3>
+    <div class="engineRow">
+      <label><input type="radio" name="engine" value="gpt">GPT</label>
+      <select id="pick-gpt" aria-label="번역에 사용할 GPT 모델"></select>
+    </div>
+    <div class="engineRow">
+      <label><input type="radio" name="engine" value="gemini">Gemini</label>
+      <select id="pick-gemini" aria-label="번역에 사용할 Gemini 모델"></select>
+    </div>
+    <div class="engineRow">
+      <label><input type="radio" name="engine" value="gemma">Gemma</label>
+      <select id="pick-gemma" aria-label="번역에 사용할 Gemma 모델"></select>
+    </div>
+    <h3>로컬 · Hy-MT3 1.8B</h3>
+    <label class="engineRow"><span><input type="radio" name="engine" value="Q4_K_M">Q4_K_M</span><small id="info-Q4_K_M"></small></label>
+    <label class="engineRow"><span><input type="radio" name="engine" value="Q8_0">Q8_0</span><small id="info-Q8_0"></small></label>
+  </div>
+  <div class="actions row between">
+    <p id="modelNotice" role="status"></p>
+    <button id="applyModel" class="primary">모델 적용</button>
+  </div>
+</dialog>
 <script nonce="lumi">
 'use strict';
 const $ = id => document.getElementById(id);
@@ -404,9 +453,14 @@ const preferred = {gpt:'gpt-4.1-mini',gemini:'gemini-2.5-flash',gemma:'gemma-3-2
 const lookups = {};
 const keys = {openai:'hasOpenAI', google:'hasGoogle'};
 const formats = ['Q4_K_M','Q8_0'];
+const languages = new Map([['Chinese','중국어'],['Japanese','일본어'],['English','영어'],['Korean','한국어']]);
+for (const [value,label] of languages) {
+  $('sourceLanguage').add(new Option(label,value));
+  $('target').add(new Option(label,value));
+}
 let config = {
   hasOpenAI:false, hasGoogle:false, instructions:'', gpt:'', gemini:'', gemma:'', catalog:{}, efforts:{},
-  Q4_K_M:'', Q8_0:'', engine:'gpt', target:'Korean', theme:'dark'
+  Q4_K_M:'', Q8_0:'', engine:'gpt', sourceLanguage:'Chinese', target:'Korean', theme:'dark'
 };
 let busy = true, editing = false, draft, timer, canPersist = false;
 function status(message, error=false, id='status') {
@@ -418,7 +472,7 @@ function display() {
   document.documentElement.dataset.theme = config.theme;
   $('instructionHint').hidden = !config.instructions;
   $('theme').textContent = config.theme === 'dark' ? '밝게' : '어둡게';
-  $('engine').value = config.engine;
+  $('sourceLanguage').value = config.sourceLanguage;
   $('target').value = config.target;
   const name = config.engine;
   const local = formats.includes(name);
@@ -435,7 +489,7 @@ function display() {
   controls();
 }
 function controls() {
-  for (const id of ['engine','target','settingsButton','theme','instructionHint']) $(id).disabled = busy;
+  for (const id of ['modelButton','sourceLanguage','target','swapLanguages','settingsButton','theme','instructionHint']) $(id).disabled = busy;
   $('source').readOnly = busy;
   const needsModel = formats.includes(config.engine) && !localPath(config.engine);
   $('translateLabel').textContent = needsModel ? (transfers.active===config.engine ? '진행 상황' : '모델 받기') : '번역하기';
@@ -462,15 +516,24 @@ $('clear').onclick = () => {
 };
 async function persist() {
   if (!canPersist) return;
-  const {engine,target,theme} = config;
-  try { await request('save', {engine,target,theme}); }
+  const {sourceLanguage,target,theme} = config;
+  try { await request('save', {sourceLanguage,target,theme}); }
   catch (e) { status(e.message, true); }
 }
-$('engine').onchange = $('target').onchange = () => {
-  config.engine = $('engine').value;
-  config.target = $('target').value;
+function setDirection(from,to) {
+  config.sourceLanguage=from;
+  config.target=to;
   resetResult();
   persist();
+}
+function swapLanguages() {
+  setDirection(config.target,config.sourceLanguage);
+}
+$('swapLanguages').onclick=swapLanguages;
+$('sourceLanguage').onchange=$('target').onchange=()=>{
+  const from=$('sourceLanguage').value, to=$('target').value;
+  if (from===to) swapLanguages();
+  else setDirection(from,to);
 };
 $('theme').onclick = () => {
   config.theme = config.theme === 'dark' ? 'light' : 'dark';
@@ -573,6 +636,7 @@ async function updateDownloads(action='status',format='',allowMetered=false) {
     }
     const oldPath=localPath(config.engine);
     transfers=result;
+    if ($('modelMenu').open) renderLocalChoices();
     if (!busy && formats.includes(config.engine) && (!oldPath || oldPath!==localPath(config.engine))) display();
   } catch(e) {
     $('modelError').hidden=false;
@@ -690,16 +754,66 @@ function selectFamily(family) {
 }
 for (const button of $('familyButtons').children) button.onclick=()=>selectFamily(button.dataset.family);
 for (const family of Object.values(families).flat()) $(family).onchange=refreshEffort;
-function setModels(family, ids, selected, emptyLabel) {
-  const select = $(family);
+function fillModels(select, family, ids, selected, emptyLabel) {
   select.replaceChildren();
   if (!ids.length) select.add(new Option(emptyLabel,''));
   for (const id of ids) select.add(new Option(id,id));
   if (ids.includes(selected)) select.value = selected;
   else if (ids.includes(preferred[family])) select.value = preferred[family];
-  select.disabled = editing || !ids.length;
+  select.disabled = !ids.length;
+}
+function setModels(family, ids, selected, emptyLabel) {
+  const select = $(family);
+  fillModels(select,family,ids,selected,emptyLabel);
+  if (editing) select.disabled=true;
   if (family===currentFamily && $('settings').open) refreshEffort();
 }
+const cloudFamilies=Object.values(families).flat();
+const engineChoices=Array.from($('modelMenu').querySelectorAll('[name=engine]'));
+function renderLocalChoices() {
+  for (const format of formats) {
+    const item=transfers.items[format];
+    $('info-'+format).textContent=localPath(format) ? '설치 완료' :
+      transfers.active===format && item ? transferLabel(item) :
+      item?.bytes ? '이어받기 가능' : '다운로드 필요';
+  }
+}
+for (const radio of engineChoices) {
+  if (cloudFamilies.includes(radio.value)) {
+    $('pick-'+radio.value).onchange=()=>{ radio.checked=true; };
+  }
+}
+$('modelButton').onclick=()=>{
+  for (const radio of engineChoices) radio.checked=radio.value===config.engine;
+  for (const family of cloudFamilies) {
+    const saved=config[family], stored=config.catalog[family];
+    const ids=stored?.length ? stored : saved ? [saved] : [];
+    const hasKey=family==='gpt' ? config.hasOpenAI : config.hasGoogle;
+    fillModels($('pick-'+family),family,ids,saved,hasKey ? '목록 조회 필요' : 'API 키 필요');
+  }
+  renderLocalChoices();
+  $('modelNotice').textContent='';
+  $('modelMenu').showModal();
+  $('modelMenu').scrollTop=0;
+};
+$('closeModels').onclick=()=>$('modelMenu').close();
+$('modelMenu').oncancel=e=>{ if ($('applyModel').disabled) e.preventDefault(); };
+$('applyModel').onclick=async()=>{
+  const patch={engine:engineChoices.find(option=>option.checked).value};
+  for (const family of cloudFamilies) {
+    const value=$('pick-'+family).value;
+    if (value && value!==config[family]) patch[family]=value;
+  }
+  const fields=$('modelMenu').querySelectorAll('input,button,select:enabled');
+  for (const field of fields) field.disabled=true;
+  try {
+    if (canPersist) await request('save',patch);
+    Object.assign(config,patch);
+    $('modelMenu').close();
+    resetResult();
+  } catch(e) { $('modelNotice').textContent=e.message; }
+  finally { for (const field of fields) field.disabled=false; }
+};
 function resetLookup(provider) {
   clearTimeout(lookups[provider]?.timer);
   const state = {pending:false, valid:false};
@@ -863,7 +977,7 @@ $('prefs').onsubmit = async e => {
 };
 $('translate').onclick = async () => {
   const name = config.engine;
-  const data = {text:$('source').value, target:config.target, instructions:config.instructions};
+  const data = {text:$('source').value, sourceLanguage:config.sourceLanguage, target:config.target, instructions:config.instructions};
   if (formats.includes(name)) {
     const path=localPath(name);
     if (!path) return openSettings($(name).querySelector('.mainAction'));
@@ -914,6 +1028,13 @@ $('copy').onclick = async () => {
 controls();
 request('load').then(async saved => {
   Object.assign(config,saved);
+  if (![...cloudFamilies,...formats].includes(config.engine)) config.engine='gpt';
+  // Older versions had separate Chinese variants, more targets and no source language.
+  if (['Simplified Chinese','Traditional Chinese'].includes(config.target)) config.target='Chinese';
+  if (!languages.has(config.target)) config.target='Korean';
+  if (!languages.has(config.sourceLanguage) || config.sourceLanguage===config.target) {
+    config.sourceLanguage=config.target==='Chinese' ? 'Korean' : 'Chinese';
+  }
   await updateDownloads();
   canPersist = true;
   busy = false;
