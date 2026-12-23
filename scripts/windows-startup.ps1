@@ -9,7 +9,8 @@ if (!$runtime) {
     $setup = Start-Process $installer -ArgumentList '/silent','/install' -Wait -PassThru
     if ($setup.ExitCode) { throw "WebView2 setup failed $($setup.ExitCode)" }
 }
-python -m pip install --quiet playwright==1.56.0 Pillow
+python -m pip install --quiet pywinauto==0.6.9 Pillow
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$env:PYTHONUTF8 = "1"
 python tests/windows_startup.py "LumiTrans-$Version-windows-x64.zip" $Version
 exit $LASTEXITCODE

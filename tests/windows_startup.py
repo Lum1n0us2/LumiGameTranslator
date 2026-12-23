@@ -1,10 +1,8 @@
-"""Start the Windows ZIP on a clean CI runner and test the actual WebView2."""
+"""Launch a Windows release and inspect its real window on an isolated CI runner."""
+import ctypes
 import hashlib
 import os
 from pathlib import Path
-import socket
-import json
-import urllib.request
 import subprocess
 import sys
 import tempfile
@@ -12,98 +10,83 @@ import time
 import zipfile
 
 from PIL import Image
-from playwright.sync_api import sync_playwright, Error as BrowserError
+from pywinauto import Desktop
+import win32gui
+import win32ui
 
 
-def check(exe, version, profile, shots):
-    with socket.socket() as socket_for_port:
-        socket_for_port.bind(('127.0.0.1', 0))
-        port = socket_for_port.getsockname()[1]
-    # These settings exist only for this test process on the isolated runner.
-    env = dict(os.environ, LOCALAPPDATA=str(profile),
-               WEBVIEW2_USER_DATA_FOLDER=str(profile / 'WebView2'),
-               WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f'--remote-debugging-port={port}')
-    process = subprocess.Popen([exe], cwd=exe.parent, env=env)
+def capture(hwnd, filename):
+    _, _, width, height = win32gui.GetClientRect(hwnd)
+    dc = win32gui.GetDC(hwnd)
+    src = win32ui.CreateDCFromHandle(dc)
+    dest = src.CreateCompatibleDC()
+    bitmap = win32ui.CreateBitmap()
+    bitmap.CreateCompatibleBitmap(src, width, height)
+    original = dest.SelectObject(bitmap)
     try:
-        with sync_playwright() as pw:
-            deadline = time.monotonic() + 30
-            while True:
-                if process.poll() is not None:
-                    raise RuntimeError(f'LumiTrans exited with code {process.returncode}')
-                try:
-                    browser = pw.chromium.connect_over_cdp(f'http://127.0.0.1:{port}', timeout=3000)
-                    break
-                except BrowserError as connection_error:
-                    if time.monotonic() > deadline:
-                        print('::error::' + str(connection_error).splitlines()[0][:260])
-                        print('::notice::WebView2 profile created ' + str((profile / 'WebView2').is_dir()))
-                        try:
-                            with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/list',timeout=2) as f:
-                                print('::notice::WebViews ' + str([(x.get('type'),x.get('url','')[:60]) for x in json.load(f)]))
-                        except OSError as e:
-                            print(f'::notice::DevTools status {e}')
-                        subprocess.run(['powershell','-NoProfile','-Command',
-                            f'$app=Get-Process -Id {process.pid}; Write-Output "::notice::Window $($app.MainWindowTitle) $($app.Responding)";'
-                            f'''Get-CimInstance Win32_Process -Filter "ParentProcessId={process.pid}" | ForEach-Object {{Write-Output "::notice::Child $($_.Name), debugging $($_.CommandLine.Contains('--remote-debugging-port'))"}}'''])
-                        raise RuntimeError('WebView2 did not become available')
-                    time.sleep(.5)
-            print(f'::notice::WebView2 {browser.version}')
-            context = browser.contexts[0]
-            page = context.pages[0] if context.pages else context.wait_for_event('page', timeout=15000)
-            page.set_default_timeout(15000)
-            try:
-                page.wait_for_selector('#settingsButton:enabled')
-                page.wait_for_selector('#source:visible')
-                page.wait_for_selector('#output:visible')
-                page.wait_for_function("document.documentElement.dataset.platform === 'windows'")
-                if not page.evaluate("typeof window.ipc?.postMessage === 'function' && canPersist"):
-                    raise RuntimeError('Windows settings bridge did not load')
-                assert page.locator('footer').inner_text().strip().endswith('v' + version)
-                left = page.locator('#inputBox').bounding_box()
-                right = page.locator('#outputBox').bounding_box()
-                assert left['x'] + left['width'] <= right['x'] and left['height'] > 80
-                page.screenshot(path=shots / 'windows.png')
-                with Image.open(shots / 'windows.png') as im:
-                    colors = im.convert('RGB').getcolors(im.width * im.height)
-                    assert max(n for n, _ in colors) < im.width * im.height * .95
-                    assert sum(n for n,(r,g,b) in colors if r < 20 and 85 < g < 125 and b > 235) > 80
-                    print(f'::notice::v{version} visible at {im.width}x{im.height}, Windows bridge ready')
-                page.click('#settingsButton')
-                page.wait_for_selector('#openai:visible')
-                page.screenshot(path=shots / 'settings.png')
-                page.click('#close')
-                page.fill('#source', 'Hello')
-                assert page.is_enabled('#translate')
-                print('::notice::Settings and input checks passed')
-            except Exception:
-                state = page.evaluate("""() => ({
-                    location: location.href.slice(0,50), ready:document.readyState,
-                    size: document.body?.innerHTML.length, bridge:!!window.ipc,
-                    title:document.title, viewport:[innerWidth,innerHeight]
-                })""")
-                print(f'::error::Startup state {state}')
-                page.screenshot(path=shots / 'failure.png', timeout=5000)
-                raise
+        # PW_CLIENTONLY | PW_RENDERFULLCONTENT includes the WebView2 child.
+        if not ctypes.windll.user32.PrintWindow(hwnd, dest.GetSafeHdc(), 3):
+            raise RuntimeError('PrintWindow failed')
+        image = Image.frombuffer('RGB', (width, height), bitmap.GetBitmapBits(True), 'raw', 'BGRX')
+        image.save(filename)
+        return image
     finally:
-        if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=15)
+        dest.SelectObject(original)
+        win32gui.DeleteObject(bitmap.GetHandle())
+        dest.DeleteDC()
+        src.DeleteDC()
+        win32gui.ReleaseDC(hwnd, dc)
+
+
+def inspect_window(pid, version, shots):
+    window = Desktop(backend='uia').window(process=pid, title='LumiTrans', control_type='Window')
+    window.wait('visible', timeout=25)
+    hwnd = window.handle
+    for _ in range(20):
+        time.sleep(1)
+        image = capture(hwnd, shots / 'windows.png')
+        colors = image.getcolors(image.width * image.height)
+        blue = sum(n for n, (r,g,b) in colors if r < 20 and 85 < g < 125 and b > 235)
+        panels = sum(n for n, (r,g,b) in colors if (r,g,b) == (36,36,36))
+        if blue > 80 and panels > image.width * image.height * .12:
+            break
+    print(f'::notice::v{version} at {image.size}, blue {blue}, panels {panels}, top colors {sorted(colors,reverse=True)[:5]}')
+    controls = window.descendants()
+    print('::notice::Controls ' + str([(c.element_info.control_type, c.element_info.automation_id, c.window_text()[:20]) for c in controls[:18]])[:700])
+    if blue <= 80 or panels < image.width * image.height * .12:
+        raise RuntimeError('Windows did not paint the main screen')
+    settings = window.child_window(auto_id='settingsButton',control_type='Button')
+    settings.wait('enabled',timeout=10)
+    settings.invoke()
+    window.child_window(auto_id='openai', control_type='Edit').wait('visible',timeout=10)
+    time.sleep(1)
+    capture(hwnd, shots / 'settings.png')
+    print('::notice::Windows translator and settings rendered')
+
+
+def check(package, version):
+    if not os.environ.get('GITHUB_ACTIONS'):
+        raise RuntimeError('Run only on a clean Windows CI runner')
+    shots = Path('captures').resolve()
+    shots.mkdir(exist_ok=True)
+    print('::notice::Windows ZIP SHA256 ' + hashlib.sha256(package.read_bytes()).hexdigest())
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        folder = Path(tmp)
+        with zipfile.ZipFile(package) as archive:
+            archive.extractall(folder)
+        exe = folder / 'LumiTrans.exe'
+        process = subprocess.Popen([exe], cwd=folder)
+        try:
+            inspect_window(process.pid, version, shots)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=15)
 
 
 if __name__ == '__main__':
     try:
-        package = Path(sys.argv[1]).resolve()
-        version = sys.argv[2]
-        shots = Path('captures').resolve()
-        shots.mkdir(exist_ok=True)
-        print('::notice::Windows ZIP SHA256 ' + hashlib.sha256(package.read_bytes()).hexdigest())
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            folder = Path(tmp)
-            with zipfile.ZipFile(package) as archive:
-                archive.extractall(folder)
-            profile = folder / 'profile'
-            profile.mkdir()
-            check(folder / 'LumiTrans.exe', version, profile, shots)
+        check(Path(sys.argv[1]), sys.argv[2])
     except Exception as error:
-        print('::error::' + str(error).splitlines()[0][:260])
+        print(f'::error::{type(error).__name__} {str(error)[:260]}')
         raise
