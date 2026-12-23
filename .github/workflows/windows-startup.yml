@@ -1,0 +1,40 @@
+name: Windows startup diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Windows version to check
+        required: true
+        type: string
+        default: '1.0.1'
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch published Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $file = "LumiTrans-$env:VERSION-windows-x64.zip"
+          gh release download "v$env:VERSION" -p $file -p SHA256SUMS.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -Algorithm SHA256 $file).Hash
+          if ((Get-Content SHA256SUMS.txt) -notcontains "$hash  $file") { throw 'ZIP checksum mismatch' }
+      - name: Check WebView2 startup
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./scripts/windows-startup.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-screenshots
+          path: captures/*.png
+          if-no-files-found: warn
