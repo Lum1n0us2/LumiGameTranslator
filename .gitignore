@@ -1,0 +1,11 @@
+/target/
+/build/
+*.gguf
+*.jks
+*.keystore
+.env*
+.gradle/
+.idea/
+local.properties
+android/**/build/
+android/app/src/main/jniLibs/
