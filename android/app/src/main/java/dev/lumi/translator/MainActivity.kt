@@ -73,15 +73,34 @@ class MainActivity : Activity() {
         return KeyGenerator.getInstance("AES", "AndroidKeyStore").apply { init(spec) }.generateKey()
     }
 
-    private fun settings(data: JSONObject?): JSONObject {
+    private fun readSettings(): JSONObject {
+        val file = AtomicFile(File(noBackupFilesDir, "settings.dat"))
+        val bytes = try {
+            file.readFully()
+        } catch (e: java.io.FileNotFoundException) {
+            if (file.baseFile.exists()) throw e
+            return JSONObject()
+        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12))
+        return JSONObject(String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8))
+    }
+
+    private fun publicSettings(data: JSONObject): JSONObject {
+        data.put("hasOpenAI", !((data.remove("openai") as? String).isNullOrEmpty()))
+        data.put("hasGoogle", !((data.remove("google") as? String).isNullOrEmpty()))
+        return data.put("platform", "android")
+    }
+
+    private fun saveSettings(patch: JSONObject): JSONObject {
+        val data = readSettings()
+        for (name in patch.keys()) {
+            if (name !in listOf("hasOpenAI", "hasGoogle", "platform")) {
+                data.put(name, patch.get(name))
+            }
+        }
         val file = AtomicFile(File(noBackupFilesDir, "settings.dat"))
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        if (data == null) {
-            if (!file.baseFile.exists()) return JSONObject()
-            val bytes = file.readFully()
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12))
-            return JSONObject(String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8))
-        }
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val bytes = cipher.iv + cipher.doFinal(data.toString().toByteArray())
         val stream = file.startWrite()
@@ -92,7 +111,7 @@ class MainActivity : Activity() {
             file.failWrite(stream)
             throw e
         }
-        return JSONObject()
+        return publicSettings(data)
     }
 
     private fun send(id: Int, value: JSONObject) = runOnUiThread {
@@ -109,10 +128,15 @@ class MainActivity : Activity() {
             worker.execute {
                 try {
                     when (msg.getString("op")) {
-                        "load" -> send(id, settings(null))
-                        "save" -> send(id, settings(msg.getJSONObject("data")))
+                        "load" -> send(id, publicSettings(readSettings()))
+                        "save" -> send(id, saveSettings(msg.getJSONObject("data")))
                         "translate" -> {
-                            val response = translate(msg.getJSONObject("data").toString())
+                            val data = msg.getJSONObject("data")
+                            when (data.getString("engine")) {
+                                "gpt" -> data.put("key", readSettings().optString("openai"))
+                                "gemini", "gemma" -> data.put("key", readSettings().optString("google"))
+                            }
+                            val response = translate(data.toString())
                             if (response == null) error(id, "번역을 완료하지 못했습니다.")
                             else send(id, JSONObject(response))
                         }

@@ -44,6 +44,21 @@ h1{margin:0;font:bold italic 32px/1 Arial,sans-serif;letter-spacing:-2px;color:v
 #settingsButton{display:flex;align-items:center;gap:8px}
 #settingsButton svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 20px}
+.workspace{display:flex;flex-direction:column;flex:1}
+.workspace .editor{min-width:0}
+:root[data-platform=windows] .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;column-gap:16px}
+:root[data-platform=windows] .submit{grid-area:2/1/3/3;padding:18px 0 0}
+:root[data-platform=windows] #outputBox{grid-area:1/2}
+:root[data-platform=windows] #output{max-height:calc(100vh - 345px)}
+:root[data-platform=android] kbd{display:none}
+.keyrow{display:flex;align-items:center;gap:8px}
+.keyrow button{flex:none;margin-top:6px}
+.keyrow button[aria-pressed=true]{color:var(--error)}
+.keyrow input::placeholder{color:var(--ux-muted);opacity:1}
+.keyLabel{margin-top:12px}
+#instructions{display:block;flex:none;margin:8px 0;border-radius:6px;border:1px solid var(--ux-line);background:var(--ux-surface);padding:10px 12px;color:var(--ux-ink);font-size:16px;line-height:1.55;min-height:112px;resize:vertical;word-break:normal}
+.ux #instructions:focus-visible{outline:2px solid var(--ux-accent)}
+#instructionHint{font-size:13px;color:var(--ux-accent);padding:0;background:transparent;margin-left:8px;min-height:28px;text-decoration:underline;text-underline-offset:3px}
 label,.label{display:block;color:var(--ux-ink-2);font-weight:600;font-size:14px}
 select,input{width:100%;border:1px solid var(--ux-line);background:var(--ux-surface);border-radius:6px;padding:10px 12px;min-height:46px;margin-top:6px;color:var(--ux-ink)}
 select{font-size:16px}
@@ -147,7 +162,8 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
     </select>
   </label>
 </div>
-<section class="editor">
+<div class="workspace">
+<section class="editor" id="inputBox">
   <div class="bar"><label for="source"><span class="index">01</span>원문</label><button id="clear" class="ghost" disabled>지우기</button></div>
   <textarea id="source" rows="3" placeholder="게임 대사나 설명을 입력하세요." spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4000" dir="auto"></textarea>
   <div class="counter" id="count">0 / 4,000</div>
@@ -169,21 +185,30 @@ small{display:block;font-size:13px;color:var(--ux-ink-2);margin:6px 0}
   </div>
   <div id="output" class="u008-code" dir="auto" tabindex="0" aria-live="polite"></div>
 </section>
-<footer class="row between"><span id="modelInfo"></span><span>v0.0.1</span></footer>
+</div>
+<footer class="row between"><div><span id="modelInfo"></span><button id="instructionHint" hidden>번역 지침 적용 중</button></div><span>v0.0.2</span></footer>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form id="prefs" autocomplete="off">
     <div class="row between"><h2 id="settingsTitle">번역 설정</h2><button type="button" id="close" class="ghost">닫기</button></div>
-    <small>키는 이 기기에 암호화해 저장합니다. 지우려면 입력란을 비우고 저장하세요.</small>
+    <fieldset>
+      <legend>번역 지침</legend>
+      <label for="instructions">말투와 용어 규칙</label>
+      <textarea id="instructions" rows="3" maxlength="1500" placeholder="예: 대사는 존댓말로 번역하고, 캐릭터 이름은 원문 그대로 두세요." aria-describedby="instructionsNote" spellcheck="false"></textarea>
+      <small id="instructionsNote">모든 모델에 적용됩니다. 클라우드 모델을 쓰면 지침도 원문과 함께 전송됩니다. 비워 두면 기본 번역을 사용합니다.</small>
+    </fieldset>
+    <small>API 키는 이 기기에 암호화해 저장합니다. 새 키를 입력하거나 삭제를 선택하지 않으면 기존 키를 유지합니다.</small>
     <fieldset>
       <legend>OpenAI</legend>
-      <label>OpenAI API 키<input type="password" id="openai" autocomplete="new-password" maxlength="512" placeholder="GPT에 사용"></label>
-      <label>GPT 모델 ID<input id="gpt" maxlength="128" required spellcheck="false"></label>
+      <label for="openai">OpenAI API 키</label>
+      <div class="keyrow"><input type="password" id="openai" autocomplete="new-password" maxlength="512"><button type="button" id="remove-openai" aria-label="OpenAI 키 삭제" aria-pressed="false" hidden>삭제</button></div>
+      <label class="keyLabel">GPT 모델 ID<input id="gpt" maxlength="128" required spellcheck="false"></label>
     </fieldset>
     <fieldset>
       <legend>Google</legend>
-      <label>Google AI Studio API 키<input type="password" id="google" autocomplete="new-password" maxlength="512" placeholder="Gemini와 Gemma에 사용"></label>
-      <label>Gemini 모델 ID<input id="gemini" maxlength="128" required spellcheck="false"></label>
+      <label for="google">Google AI Studio API 키</label>
+      <div class="keyrow"><input type="password" id="google" autocomplete="new-password" maxlength="512"><button type="button" id="remove-google" aria-label="Google 키 삭제" aria-pressed="false" hidden>삭제</button></div>
+      <label class="keyLabel">Gemini 모델 ID<input id="gemini" maxlength="128" required spellcheck="false"></label>
       <label>Gemma 모델 ID<input id="gemma" maxlength="128" required spellcheck="false"></label>
     </fieldset>
     <fieldset>
@@ -215,10 +240,11 @@ function request(op, data) {
     window.ipc.postMessage(JSON.stringify({id, op, data}));
   });
 }
-const fields = ['openai','google','gpt','gemini','gemma'];
+const fields = ['gpt','gemini','gemma','instructions'];
+const keys = {openai:'hasOpenAI', google:'hasGoogle'};
 const formats = ['Q4_K_M','Q8_0'];
 let config = {
-  openai:'', google:'', gpt:'gpt-4.1-mini', gemini:'gemini-2.5-flash', gemma:'gemma-3-27b-it',
+  hasOpenAI:false, hasGoogle:false, instructions:'', gpt:'gpt-4.1-mini', gemini:'gemini-2.5-flash', gemma:'gemma-3-27b-it',
   Q4_K_M:'', Q8_0:'', engine:'gpt', target:'Korean', theme:'dark'
 };
 let busy = true, editing = false, draft, timer, canPersist = false;
@@ -227,7 +253,9 @@ function status(message, error=false, id='status') {
   $(id).classList.toggle('error', error);
 }
 function display() {
+  document.documentElement.dataset.platform = config.platform || (/Android/i.test(navigator.userAgent) ? 'android' : 'windows');
   document.documentElement.dataset.theme = config.theme;
+  $('instructionHint').hidden = !config.instructions;
   $('theme').textContent = config.theme === 'dark' ? '밝게' : '어둡게';
   $('engine').value = config.engine;
   $('target').value = config.target;
@@ -235,13 +263,13 @@ function display() {
   const local = formats.includes(name);
   $('modelInfo').textContent = local ? 'llama.cpp · Hy-MT3 1.8B · '+name : config[name];
   const provider = name === 'gpt' ? 'OpenAI' : 'Google';
-  const ready = local ? config[name] : config[provider.toLowerCase()];
+  const ready = local ? config[name] : config[keys[provider.toLowerCase()]];
   if (!ready) status(local ? '설정에서 '+name+' 파일을 선택하세요.' : '설정에서 '+provider+' API 키를 입력하세요.');
   else status(local ? '기기에서만 번역합니다.' : '원문을 '+provider+'에 전송합니다.');
   controls();
 }
 function controls() {
-  for (const id of ['engine','target','settingsButton','theme']) $(id).disabled = busy;
+  for (const id of ['engine','target','settingsButton','theme','instructionHint']) $(id).disabled = busy;
   $('source').readOnly = busy;
   $('translate').disabled = busy || !$('source').value.trim();
   $('clear').disabled = busy || !$('source').value;
@@ -265,7 +293,8 @@ $('clear').onclick = () => {
 };
 async function persist() {
   if (!canPersist) return;
-  try { await request('save', config); }
+  const {engine,target,theme} = config;
+  try { await request('save', {engine,target,theme}); }
   catch (e) { status(e.message, true); }
 }
 $('engine').onchange = $('target').onchange = () => {
@@ -282,9 +311,24 @@ $('theme').onclick = () => {
 function paths() {
   for (const format of formats) $(format).textContent = draft[format] || '선택한 파일 없음';
 }
+function markDeletion(id, remove) {
+  const button = $('remove-'+id);
+  const saved = config[keys[id]];
+  button.hidden = !saved;
+  button.textContent = remove ? '삭제 취소' : '삭제';
+  button.setAttribute('aria-pressed',String(remove));
+  $(id).readOnly = remove;
+  $(id).value = '';
+  $(id).placeholder = remove ? '저장하면 삭제됩니다' : saved ? '저장됨 · 새 키로 변경' : 'API 키 입력';
+}
+for (const id of Object.keys(keys)) {
+  $('remove-'+id).onclick = () => markDeletion(id,!$(id).readOnly);
+}
 function openSettings(focus) {
-  draft = {...config};
-  for (const id of fields) $(id).value = draft[id];
+  draft = {};
+  for (const format of formats) draft[format] = config[format];
+  for (const id of Object.keys(keys)) markDeletion(id,false);
+  for (const id of fields) $(id).value = config[id];
   paths();
   status('',false,'saveStatus');
   $('settings').showModal();
@@ -292,6 +336,7 @@ function openSettings(focus) {
   if (focus) focus.focus();
 }
 $('settingsButton').onclick = () => openSettings();
+$('instructionHint').onclick = () => openSettings($('instructions'));
 $('close').onclick = () => $('settings').close();
 $('settings').onclose = () => {
   $('prefs').reset();
@@ -319,11 +364,17 @@ for (const btn of document.querySelectorAll('[data-pick]')) {
 $('prefs').onsubmit = async e => {
   e.preventDefault();
   for (const id of fields) draft[id] = $(id).value.trim();
+  const patch = {...draft};
+  for (const id of Object.keys(keys)) {
+    const value = $(id).value.trim();
+    if ($(id).readOnly) patch[id] = '';
+    else if (value) patch[id] = value;
+  }
   editingState(true);
   try {
-    await request('save',draft);
+    const saved = await request('save',patch);
     canPersist = true;
-    config = draft;
+    Object.assign(config,saved);
     $('settings').close();
     resetResult();
     $('source').focus();
@@ -332,14 +383,14 @@ $('prefs').onsubmit = async e => {
 };
 $('translate').onclick = async () => {
   const name = config.engine;
-  const data = {text:$('source').value, target:config.target};
+  const data = {text:$('source').value, target:config.target, instructions:config.instructions};
   if (formats.includes(name)) {
     if (!config[name]) return openSettings(document.querySelector('[data-pick="'+name+'"]'));
     Object.assign(data, {engine:'local',model:name,path:config[name]});
   } else {
     const credential = name === 'gpt' ? 'openai' : 'google';
-    if (!config[credential]) return openSettings($(credential));
-    Object.assign(data, {engine:name,model:config[name],key:config[credential]});
+    if (!config[keys[credential]]) return openSettings($(credential));
+    Object.assign(data, {engine:name,model:config[name]});
   }
   busy = true;
   resetResult();
@@ -350,7 +401,7 @@ $('translate').onclick = async () => {
     $('output').textContent = result.text;
     $('output').scrollTop = 0;
     status('번역을 마쳤습니다.');
-    if (matchMedia('(max-width:600px)').matches) $('outputBox').scrollIntoView({block:'nearest'});
+    if (config.platform === 'android') $('outputBox').scrollIntoView({block:'nearest'});
   } catch (e) { status(e.message,true); }
   finally {
     busy = false;

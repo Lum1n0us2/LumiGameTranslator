@@ -3,17 +3,42 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Create the v0.0.1 prerelease after both builds pass"
+        description: "Publish a prerelease for the package version after both builds pass"
         type: boolean
         default: false
   push:
-    tags: ['v0.0.1']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
 
 jobs:
+  update:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check versions, update notes and screenshots
+        id: metadata
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
+          grep -Fq ">v$version<" ui/index.html
+          grep -Fqx "## v$version" UPDATE.md
+          for file in windows android settings; do
+            image="docs/updates/$version/$file.png"
+            test -s "$image"
+            grep -Fq "$image" UPDATE.md
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: update
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v6
@@ -22,7 +47,7 @@ jobs:
       - name: Build Windows x64 and run Rust tests
         shell: pwsh
         run: |
-          cargo test --locked --release --lib
+          cargo test --locked --release --lib --bins
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo build --locked --release --bin lumi-translator
       - name: Compile llama.cpp
@@ -39,14 +64,17 @@ jobs:
           Copy-Item build/Release/lumi_inference.dll dist/
           Copy-Item -Recurse notices dist/
           Copy-Item README.md dist/
-          Compress-Archive -Path dist/* -DestinationPath Lumi-0.0.1-windows-x64.zip
+          Copy-Item UPDATE.md dist/
+          Copy-Item -Recurse docs dist/
+          Compress-Archive -Path dist/* -DestinationPath Lumi-${{ needs.update.outputs.version }}-windows-x64.zip
       - uses: actions/upload-artifact@v6
         with:
           name: windows
-          path: Lumi-0.0.1-windows-x64.zip
+          path: Lumi-${{ needs.update.outputs.version }}-windows-x64.zip
           if-no-files-found: error
 
   android:
+    needs: update
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -74,10 +102,10 @@ jobs:
       - name: Sign APK and verify libraries
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          apk=Lumi-0.0.1-android-arm64.apk
+          apk=Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
           "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
           export PASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 3650 -keystore "$RUNNER_TEMP/lumi.jks" -storepass:env PASS -keypass:env PASS -dname "CN=Lumi 0.0.1 Prerelease"
+          keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 3650 -keystore "$RUNNER_TEMP/lumi.jks" -storepass:env PASS -keypass:env PASS -dname "CN=Lumi ${{ needs.update.outputs.version }} Prerelease"
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/lumi.jks" --ks-pass env:PASS --out "$apk" aligned.apk
           "$tools/apksigner" verify --verbose "$apk"
           for lib in liblumi.so liblumi_inference.so; do
@@ -87,12 +115,12 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: android
-          path: Lumi-0.0.1-android-arm64.apk
+          path: Lumi-${{ needs.update.outputs.version }}-android-arm64.apk
           if-no-files-found: error
 
   publish:
-    if: github.ref == 'refs/tags/v0.0.1' || (github.ref == 'refs/heads/main' && inputs.publish)
-    needs: [windows, android]
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
+    needs: [update, windows, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -100,12 +128,18 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           merge-multiple: true
-      - name: Publish v0.0.1
+      - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.update.outputs.version }}
         run: |
           sha256sum Lumi-*.zip Lumi-*.apk > SHA256SUMS.txt
-          gh release create v0.0.1 --target "$GITHUB_SHA" --prerelease --title 'Lumi Game Translator 0.0.1' \
-            --notes 'Windows x64는 ZIP을 풀어 실행하세요. Android 9+ ARM64 APK는 이번 빌드 전용 키로 서명했습니다. GPT 및 Google 모델은 본인 API 키가 필요하고, 로컬 번역에는 Hy-MT3 1.8B GGUF 파일이 필요합니다. 설치 전 README를 확인하세요.' \
+          cat > notes.md <<EOF
+          [변경 내역과 화면 이미지](https://github.com/$GH_REPO/blob/v$VERSION/UPDATE.md) · [설치 및 사용 방법](https://github.com/$GH_REPO/blob/v$VERSION/README.md)
+
+          Windows x64는 ZIP 전체를 풀어 실행하세요. Android 9+ ARM64 APK는 이번 빌드 전용 키로 서명했습니다. 기존 앱을 삭제하면 저장한 키와 모델도 삭제되므로 재설치 전에 준비하세요.
+          EOF
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "Lumi Game Translator $VERSION" \
+            --notes-file notes.md \
             Lumi-*.zip Lumi-*.apk SHA256SUMS.txt

@@ -68,32 +68,69 @@ fn settings_path() -> Result<PathBuf> {
     Ok(dir.join("settings.dat"))
 }
 
+fn read_settings(file: &std::path::Path) -> Result<Value> {
+    let mut data = match fs::read(file) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(json!({})),
+        Err(_) => return Err(KEY_ERROR),
+    };
+    let settings: Value =
+        serde_json::from_slice(&protect(&mut data, false)?).map_err(|_| KEY_ERROR)?;
+    if !settings.is_object() {
+        return Err(KEY_ERROR);
+    }
+    Ok(settings)
+}
+
+fn public_settings(mut settings: Value) -> Value {
+    let fields = settings.as_object_mut().unwrap();
+    for (key, flag) in [("openai", "hasOpenAI"), ("google", "hasGoogle")] {
+        let present = fields
+            .remove(key)
+            .is_some_and(|s| s.as_str().is_some_and(|k| !k.is_empty()));
+        fields.insert(flag.into(), json!(present));
+    }
+    settings["platform"] = json!("windows");
+    settings
+}
+
+fn save_settings(file: &std::path::Path, patch: &Value) -> Result<Value> {
+    let mut settings = read_settings(file)?;
+    for (key, value) in patch.as_object().ok_or(KEY_ERROR)? {
+        if !matches!(key.as_str(), "hasOpenAI" | "hasGoogle" | "platform") {
+            settings[key] = value.clone();
+        }
+    }
+    let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
+    let mut data = settings.to_string().into_bytes();
+    fs::write(&tmp, protect(&mut data, true)?)
+        .and_then(|_| fs::rename(tmp, file))
+        .map_err(|_| KEY_ERROR)?;
+    Ok(public_settings(settings))
+}
+
 fn dispatch(msg: &Value) -> Result<Value> {
     match msg["op"].as_str().unwrap_or_default() {
-        "load" => {
-            let file = settings_path()?;
-            if !file.exists() {
-                return Ok(json!({}));
-            }
-            let mut data = fs::read(file).map_err(|_| KEY_ERROR)?;
-            serde_json::from_slice(&protect(&mut data, false)?).map_err(|_| KEY_ERROR)
-        }
-        "save" => {
-            let file = settings_path()?;
-            let tmp = file.with_extension("tmp");
-            let mut data = msg["data"].to_string().into_bytes();
-            fs::write(&tmp, protect(&mut data, true)?)
-                .and_then(|_| fs::rename(tmp, file))
-                .map_err(|_| KEY_ERROR)?;
-            Ok(json!({}))
-        }
+        "load" => Ok(public_settings(read_settings(&settings_path()?)?)),
+        "save" => save_settings(&settings_path()?, &msg["data"]),
         "pick" => {
             let picked = rfd::FileDialog::new()
                 .add_filter("GGUF", &["gguf"])
                 .pick_file();
             Ok(json!({"path":picked}))
         }
-        "translate" => Ok(lumi::reply(&msg["data"].to_string())),
+        "translate" => {
+            let mut data = msg["data"].clone();
+            let key = match data["engine"].as_str() {
+                Some("gpt") => "openai",
+                Some("gemini" | "gemma") => "google",
+                _ => return Ok(lumi::reply(&data.to_string())),
+            };
+            data["key"] = json!(read_settings(&settings_path()?)?[key]
+                .as_str()
+                .unwrap_or_default());
+            Ok(lumi::reply(&data.to_string()))
+        }
         "copy" => {
             clipboard_win::set_clipboard_string(msg["data"].as_str().unwrap_or_default())
                 .map_err(|_| "클립보드에 복사하지 못했습니다.")?;
@@ -107,8 +144,8 @@ pub fn run() {
     let events = EventLoopBuilder::<String>::with_user_event().build();
     let window = WindowBuilder::new()
         .with_title("Lumi Game Translator")
-        .with_inner_size(LogicalSize::new(880., 800.))
-        .with_min_inner_size(LogicalSize::new(360., 510.))
+        .with_inner_size(LogicalSize::new(1040., 680.))
+        .with_min_inner_size(LogicalSize::new(680., 510.))
         .build(&events)
         .unwrap();
     let proxy = events.create_proxy();
@@ -149,4 +186,23 @@ pub fn run() {
             _ => (),
         }
     });
+}
+
+#[test]
+fn dpapi_reopens_settings_without_returning_secrets() {
+    let file = std::env::temp_dir().join(format!("lumi-test-{}.dat", std::process::id()));
+    assert!(!file.exists());
+    let saved = save_settings(&file, &json!({"openai":"test-a","google":"test-b"})).unwrap();
+    assert_eq!(saved["hasOpenAI"], true);
+    assert_eq!(saved["hasGoogle"], true);
+    assert!(saved.get("openai").is_none() && saved.get("google").is_none());
+    save_settings(&file, &json!({"instructions":"존댓말","theme":"dark"})).unwrap();
+    let restored = read_settings(&file).unwrap();
+    assert_eq!(restored["openai"], "test-a");
+    assert_eq!(restored["google"], "test-b");
+    assert_eq!(restored["instructions"], "존댓말");
+    let deleted = save_settings(&file, &json!({"openai":""})).unwrap();
+    assert_eq!(deleted["hasOpenAI"], false);
+    assert_eq!(deleted["hasGoogle"], true);
+    fs::remove_file(file).unwrap();
 }

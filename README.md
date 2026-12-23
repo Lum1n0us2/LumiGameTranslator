@@ -1,17 +1,17 @@
-# Lumi Game Translator 0.0.1
+# Lumi Game Translator 0.0.2
 
 게임 대사를 붙여 넣어 번역하는 Windows와 Android용 앱입니다. 원문 언어는 모델이 판단합니다. 화면 캡처, OCR, 게임 오버레이는 포함하지 않습니다.
 
 ## 설치
 
-[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.1)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다.
+[GitHub 사전 릴리스](https://github.com/Lum1n0us2/LumiGameTranslator/releases/tag/v0.0.2)에서 운영체제에 맞는 파일을 받습니다. SHA256SUMS.txt와 파일 해시를 비교할 수 있습니다. [변경 내역과 화면 이미지](UPDATE.md)도 확인하세요.
 
-- Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
+- Windows 10/11 x64 프로그램은 ZIP 전체를 풀고 LumiGameTranslator.exe를 실행합니다. DLL을 같은 폴더에 두세요. [Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)과 [Visual C++ x64 재배포 패키지](https://aka.ms/vs/17/release/vc_redist.x64.exe)가 필요합니다. 로컬 추론은 AVX2, FMA, F16C, BMI2 지원 CPU를 사용합니다. 프로그램에 코드 서명은 없습니다.
 - Android 9 이상 ARM64 기기는 최신 Android System WebView와 APK가 필요합니다. 이번 빌드 전용 키로 서명하므로 다음 버전 설치 전 기존 앱을 삭제해야 할 수 있습니다. 삭제하면 키와 가져온 모델도 지워집니다.
 
 ## 번역
 
-1. 설정에서 사용할 서비스의 키 또는 모델 파일을 지정하고 저장합니다.
+1. 설정에서 사용할 서비스의 키 또는 모델 파일을 지정합니다. 원하는 말투와 고유명사 표기법을 **번역 지침**에 입력한 뒤 **설정 저장**을 누르세요. 지침은 선택 사항입니다.
 2. 번역 모델과 목표 언어를 고릅니다. 대사를 입력하고 **번역하기**를 누릅니다. PC에서는 Ctrl+Enter로 실행할 수 있습니다.
 3. 번역 옆 복사 버튼을 누르면 클립보드에 결과가 복사됩니다. 길이가 초과되면 원문을 나눠 번역하세요.
 
@@ -21,7 +21,13 @@
 | Gemini, Gemma | [Google AI Studio API 키](https://aistudio.google.com/apikey)와 generateContent 지원 모델 ID | generativelanguage.googleapis.com |
 | Hy-MT3 1.8B | Q4_K_M 또는 Q8_0 GGUF 파일 | 없음 |
 
-기본 모델 ID는 예시입니다. 서비스와 지역, 계정에 따라 제공되는 모델과 요금이 다릅니다. 설정에서 이용 가능한 모델 ID로 변경하세요. API 이용료가 발생할 수 있습니다. 개인 정보가 포함된 원문은 전송에 주의하세요. 키는 Windows DPAPI 또는 Android Keystore로 암호화하며 입력란을 비우고 저장하면 삭제됩니다. 원문과 번역 내역은 앱이 파일로 저장하지 않습니다.
+기본 모델 ID는 예시입니다. 서비스와 지역, 계정에 따라 제공되는 모델과 요금이 다릅니다. 설정에서 이용 가능한 모델 ID로 변경하세요. API 이용료가 발생할 수 있습니다.
+
+### 키와 번역 데이터
+
+키와 번역 지침은 Windows DPAPI 또는 Android Keystore로 보호되며 앱을 다시 실행해도 유지됩니다. 키 입력란에 **저장됨**이 표시되면 다시 입력할 필요가 없습니다. 키를 변경하려면 새 키를 입력하고, 지우려면 해당 키 옆의 **삭제**를 선택한 다음 **설정 저장**을 누르세요.
+
+원문과 번역 내역은 앱이 파일로 저장하지 않습니다. 클라우드 번역은 원문과 지침을 선택한 서비스로 전송합니다. OpenAI Responses에는 `store: false`를 지정합니다. Google generateContent에는 저장 여부를 지정하는 필드가 없습니다. 제공업체의 로그 보관 정책은 별도로 적용됩니다. Google의 조정 가능한 안전 필터는 꺼져 있으며, 서비스의 필수 제한은 계속 적용됩니다.
 
 ### 로컬 모델
 
@@ -51,6 +57,8 @@ scripts/android.sh
 gradle -p android assembleDebug
 ```
 
-서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 v0.0.1 태그를 푸시하면 두 빌드가 모두 성공한 뒤에 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
+서명된 개발용 APK는 android/app/build/outputs/apk/debug에 생성됩니다. GitHub Actions의 Lumi prerelease는 수동 실행 시 두 빌드를 검증합니다. main에서 publish를 선택하거나 Cargo.toml의 버전과 일치하는 v 태그를 푸시하면 두 빌드가 모두 성공한 뒤에 사전 릴리스에 게시합니다. 제삼자 라이선스는 notices 폴더를 참조하세요.
 
 화면 테스트는 Python Playwright와 Chromium을 설치하고 `CHROMIUM=/usr/bin/chromium python3 tests/ui.py`로 실행합니다. 이 테스트에서는 네이티브 앱과 통신하는 부분을 모의 구현으로 대체합니다.
+
+업데이트마다 `LUMI_SHOTS=docs/updates/0.0.2 CHROMIUM=/usr/bin/chromium python3 tests/ui.py`에서 버전을 새 번호로 바꿔 캡처하세요. UPDATE.md 상단에 새 버전의 변경 사항과 세 이미지를 추가하세요. 배포 워크플로가 버전과 파일, 이미지 경로를 확인합니다.

@@ -17,6 +17,8 @@ struct Request {
     text: String,
     target: String,
     #[serde(default)]
+    instructions: String,
+    #[serde(default)]
     model: String,
     #[serde(default)]
     key: String,
@@ -46,7 +48,18 @@ fn prompt(r: &Request) -> Result<String> {
     ) {
         return Err("번역할 언어를 다시 선택하세요.");
     }
-    Ok(format!("Translate the following text into {}. Note that you should only output the translated result without any additional explanation:\n\n{}",r.target, r.text))
+    if r.instructions.chars().count() > 1500 || r.instructions.contains('\0') {
+        return Err("번역 지침은 1,500자 이내로 입력하세요.");
+    }
+    let mut task = format!("Translate the following text into {}. Note that you should only output the translated result without any additional explanation.", r.target);
+    let instructions = r.instructions.trim();
+    if !instructions.is_empty() {
+        task.push_str("\n\n[Translation instructions]\n");
+        task.push_str(instructions);
+        task.push_str("\n\n[Source text]");
+        return Ok(format!("{task}\n{}", r.text));
+    }
+    Ok(format!("{task}\n\n{}", r.text))
 }
 
 struct ApiCall {
@@ -91,7 +104,18 @@ fn api_call(r: &Request, input: &str) -> Result<ApiCall> {
             ),
             header: "x-goog-api-key",
             credential: key.into(),
-            body: json!({"contents":[{"role":"user","parts":[{"text":input}]}]}),
+            // generateContent has no store field. Civic integrity now has
+            // its own flag in GenerationConfig instead of a harm category.
+            body: json!({
+                "contents":[{"role":"user","parts":[{"text":input}]}],
+                "safetySettings": [
+                    {"category":"HARM_CATEGORY_HARASSMENT","threshold":"OFF"},
+                    {"category":"HARM_CATEGORY_HATE_SPEECH","threshold":"OFF"},
+                    {"category":"HARM_CATEGORY_SEXUALLY_EXPLICIT","threshold":"OFF"},
+                    {"category":"HARM_CATEGORY_DANGEROUS_CONTENT","threshold":"OFF"}
+                ],
+                "generationConfig":{"enableEnhancedCivicAnswers":false}
+            }),
         })
     }
 }
@@ -264,6 +288,7 @@ mod tests {
         let call = api_call(&r, &prompt(&r).unwrap()).unwrap();
         assert_eq!(call.credential, "Bearer sample");
         assert_eq!(call.body["store"], false);
+        assert!(call.body.get("safety").is_none());
         assert!(call.body["input"]
             .as_str()
             .unwrap()
@@ -279,8 +304,47 @@ mod tests {
             assert!(call.url.ends_with(&format!("/{id}:generateContent")));
             assert!(!call.url.contains("sample"));
             assert_eq!(call.header, "x-goog-api-key");
+            assert!(call.body.get("store").is_none());
+            let settings = call.body["safetySettings"].as_array().unwrap();
+            assert_eq!(settings.len(), 4);
+            assert!(settings.iter().all(|s| s["threshold"] == "OFF"));
+            assert_eq!(
+                call.body["generationConfig"]["enableEnhancedCivicAnswers"],
+                false
+            );
             let data = json!({"candidates":[{"content":{"parts":[{"thought":true,"text":"skip"},{"text":"안"},{"text":"녕"}]}}]});
             assert_eq!(parse_response(&r.engine, &data).unwrap(), "안녕");
+        }
+    }
+    #[test]
+    fn separates_instructions_from_text_for_all_engines() {
+        for (engine, id) in [
+            ("gpt", "gpt-4.1-mini"),
+            ("gemini", "gemini-2.5-flash"),
+            ("gemma", "gemma-3-27b-it"),
+            ("local", "Q8_0"),
+            ("local", "Q4_K_M"),
+        ] {
+            let mut r = request(engine, id);
+            let plain = prompt(&r).unwrap();
+            r.instructions = "  \n".into();
+            assert_eq!(plain, prompt(&r).unwrap());
+            r.instructions = "존댓말로 번역하세요.\n아이템 이름은 유지하세요.".into();
+            let formatted = prompt(&r).unwrap();
+            assert!(
+                formatted.ends_with(&format!("{}\n\n[Source text]\n{}", r.instructions, r.text))
+            );
+            if r.engine != Engine::Local {
+                let body = api_call(&r, &formatted).unwrap().body;
+                let content = if r.engine == Engine::Gpt {
+                    &body["input"]
+                } else {
+                    &body["contents"][0]["parts"][0]["text"]
+                };
+                assert_eq!(content, &formatted);
+            }
+            r.instructions = "가".repeat(1501);
+            assert!(prompt(&r).is_err());
         }
     }
     #[test]
