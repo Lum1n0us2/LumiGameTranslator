@@ -18,9 +18,13 @@ gh api "https://uploads.github.com/$api/$release/assets?name=unsigned.apk" \
   -H 'Content-Type: application/octet-stream' --input unsigned.apk --silent
 echo "::notice::Run scripts/sign-draft.sh $release $digest on the signing machine."
 for attempt in {1..90}; do
-  asset=$(gh api "$api/$release/assets" --jq '.[] | select(.name=="signed.apk" and .state=="uploaded") | .id')
-  if [[ "$asset" =~ ^[0-9]+$ ]]; then
-    gh api "$api/assets/$asset" -H 'Accept: application/octet-stream' > signed.apk
+  reply=$(gh api "$api/$release" --jq 'select(.draft) | .body')
+  if [[ "$reply" =~ ^([0-9a-f]{64})\ ([A-Za-z0-9+/=]+)$ ]]; then
+    signed=${BASH_REMATCH[1]}
+    printf '%s' "${BASH_REMATCH[2]}" | base64 -d > signature.zst
+    zstd -dq --patch-from unsigned.apk signature.zst -o signed.apk
+    echo "$signed  signed.apk" | sha256sum -c -
+    echo "::notice::Signed APK SHA-256 $signed"
     exit 0
   fi
   sleep 12

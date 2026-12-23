@@ -9,6 +9,9 @@ if [[ "$cert" != "$(cat "$(dirname "$0")/../android/signing.sha256")" ]]; then
   echo 'Keystore does not match the pinned certificate.' >&2
   exit 1
 fi
+# minSdk 28 supports APK signing blocks. Skip legacy META-INF files and the
+# separate .idsig file so that the ZIP payload stays exactly as built.
 "$tools/apksigner" sign --ks "$dir/lumi.p12" --ks-pass "file:$dir/lumi.pass" \
-  --ks-key-alias lumi --v4-signing-enabled false --out "${2:?Expected output path}" "${1:?Expected unsigned APK}"
+  --ks-key-alias lumi --v1-signing-enabled false --v4-signing-enabled false \
+  --out "${2:?Expected output path}" "${1:?Expected unsigned APK}"
 "$(dirname "$0")/verify-apk.sh" "$2"
